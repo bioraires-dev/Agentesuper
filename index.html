@@ -1,0 +1,2339 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A0D13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Agente SUPER">
+<title>Agente SUPER</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Agente SUPER — terminal de sinais. Mesmo tema escuro e mesmas cores do radar e do v14-R. */
+:root {
+  --bg: #0A0D13; --panel: #11161F; --raise: #171E2A; --line: #222B3A;
+  --fg: #DCE3EE; --muted: #8592A8; --dim: #59647A;
+  --buy: #00FFA3; --sell: #FF2D95; --amber: #FFB547; --star: #FFD700; --good: #3DDC97; --bad: #FF6B6B; --cyan: #00E5FF;
+  --cond: "Barlow Semi Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font: 13.5px/1.45 var(--mono); padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); -webkit-text-size-adjust: 100%; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 14px 14px 60px; display: grid; gap: 14px; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+a { color: var(--amber); }
+
+.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+.top h1 { font: 700 28px/1 var(--cond); margin: 0; letter-spacing: .01em; }
+.top h1 b { color: var(--buy); } .top h1 i { color: var(--sell); font-style: normal; }
+.sub { color: var(--muted); font-size: 11.5px; margin-top: 5px; }
+.run { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; text-align: right; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); flex: none; }
+.dot.on { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
+.dot.busy { background: var(--amber); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+
+.bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.go { border: 1px solid var(--amber); background: transparent; color: var(--amber); font-weight: 700; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+.go:disabled { opacity: .5; }
+.btn { border: 1px solid var(--line); background: var(--raise); padding: 7px 11px; border-radius: 7px; cursor: pointer; font-size: 12.5px; }
+.btn.amb { border-color: var(--amber); color: var(--amber); background: transparent; }
+.btn.danger { border-color: color-mix(in srgb, var(--bad) 60%, transparent); color: var(--bad); background: transparent; }
+.tog { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); cursor: pointer; user-select: none; font-size: 12.5px; }
+.tog input { appearance: none; width: 36px; height: 21px; border-radius: 11px; background: var(--raise); border: 1px solid var(--line); position: relative; margin: 0; cursor: pointer; flex: none; }
+.tog input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: var(--dim); transition: transform .2s; }
+.tog input:checked { background: #3A2A0E; border-color: var(--amber); }
+.tog input:checked::after { transform: translateX(15px); background: var(--amber); }
+
+.banner { border: 1px solid var(--amber); color: var(--amber); border-radius: 8px; padding: 9px 11px; font-size: 12px; display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; }
+.banner button { background: none; border: 0; color: var(--amber); cursor: pointer; font-size: 16px; line-height: 1; }
+.prog { display: grid; gap: 5px; }
+.pbar { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.pbar span { display: block; height: 100%; width: 0; background: var(--amber); transition: width .25s; }
+.prog p { margin: 0; color: var(--muted); font-size: 11.5px; }
+
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 3px; gap: 3px; position: sticky; top: 0; z-index: 5; }
+.tabs button { border: 0; background: transparent; padding: 9px 2px; border-radius: 7px; color: var(--muted); cursor: pointer; font: 600 12.5px/1 var(--cond); letter-spacing: .03em; text-transform: uppercase; }
+.tabs button[aria-selected="true"] { background: var(--amber); color: #1A1305; }
+
+.srcs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; }
+.src { border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; color: var(--muted); }
+.src.ok { color: var(--good); border-color: color-mix(in srgb, var(--good) 35%, transparent); }
+.src.no { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+.src.off { color: var(--dim); }
+.scaninfo { color: var(--dim); font-size: 11.5px; margin-top: 6px; }
+
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: transparent; border-radius: 6px; padding: 7px 4px; color: var(--muted); cursor: pointer; font-size: 12px; }
+.seg button[aria-pressed="true"] { background: var(--amber); color: #1A1305; font-weight: 700; }
+
+h2.sec { font: 600 12px/1 var(--cond); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 8px 0 0; display: flex; justify-content: space-between; }
+.empty { padding: 22px 4px; color: var(--muted); }
+.empty strong { display: block; color: var(--fg); font: 600 17px/1.3 var(--cond); margin-bottom: 6px; }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--dim); border-radius: 10px; padding: 13px 13px 11px; display: grid; gap: 10px; }
+.card.buy { border-left-color: var(--buy); } .card.sell { border-left-color: var(--sell); }
+.card.star { border-left-color: var(--star); }
+.card.vetoed { opacity: .72; border-left-color: var(--dim); }
+.c-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.who { display: grid; gap: 3px; min-width: 0; }
+.base { font: 700 24px/1 var(--cond); letter-spacing: .01em; }
+.meta { color: var(--dim); font-size: 11.5px; overflow-wrap: anywhere; }
+.badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.badge { font: 700 12.5px/1 var(--cond); letter-spacing: .05em; padding: 6px 9px; border-radius: 6px; white-space: nowrap; }
+.buy .badge.sig { background: var(--buy); color: #02140D; }
+.sell .badge.sig { background: var(--sell); color: #1C0410; }
+.star .badge.sig { background: var(--star); color: #1A1505; }
+.badge.rank { border: 1px solid var(--cyan); color: var(--cyan); }
+.badge.new { border: 1px solid var(--amber); color: var(--amber); }
+.state { font: 700 15px/1.25 var(--cond); letter-spacing: .02em; padding: 8px 10px; border-radius: 7px; background: var(--raise); }
+.state.now { color: var(--buy); } .sell .state.now { color: var(--sell); }
+.state.tgt { color: var(--amber); }
+.state.bad { color: var(--bad); }
+.state small { display: block; font: 400 11.5px/1.4 var(--mono); color: var(--muted); letter-spacing: 0; margin-top: 3px; }
+table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.t th { font: 600 10.5px/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 0 6px 6px 0; }
+table.t td { padding: 6px 6px 6px 0; border-top: 1px solid var(--line); vertical-align: top; }
+table.t td.k { color: var(--muted); }
+table.t td.lvl { color: var(--dim); font-size: 11px; }
+.line { padding: 7px 9px; border-radius: 7px; background: var(--raise); }
+.line.sl b { color: var(--bad); } .line.tp b { color: var(--good); }
+.line small { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); border-radius: 999px; padding: 4px 9px; font-size: 11.5px; color: var(--muted); }
+.chip b { color: var(--fg); }
+.chip.pos b { color: var(--good); } .chip.neg b { color: var(--bad); }
+.vetoes { color: var(--bad); font-size: 12px; display: grid; gap: 3px; }
+.flags { color: var(--amber); font-size: 12px; display: grid; gap: 3px; }
+details { border-top: 1px solid var(--line); padding-top: 8px; }
+summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 12px; margin-top: 8px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; overflow-wrap: anywhere; }
+.subh { font: 600 11px/1 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); margin: 12px 0 4px; }
+.brk { display: grid; gap: 3px; font-size: 12px; }
+.brk span.ok { color: var(--good); } .brk span.no { color: var(--bad); } .brk span.q { color: var(--amber); }
+.news { display: grid; gap: 5px; font-size: 12px; }
+.news .cat { color: var(--amber); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.actions a { font-size: 12px; text-decoration: none; }
+.mini { display: flex; justify-content: space-between; gap: 8px; padding: 9px 2px; border-bottom: 1px solid var(--line); font-size: 12px; align-items: center; }
+.mini .l { display: grid; gap: 2px; min-width: 0; }
+.mini b { font: 700 16px/1 var(--cond); }
+.mini .r { text-align: right; color: var(--muted); }
+.pill { font: 600 11px/1 var(--cond); letter-spacing: .08em; text-transform: uppercase; padding: 4px 6px; border-radius: 4px; border: 1px solid var(--line); white-space: nowrap; }
+.pill.win { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); }
+.pill.loss { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+.pill.open { color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 45%, transparent); }
+.up { color: var(--good); } .dn { color: var(--bad); }
+.form { display: grid; gap: 14px; }
+.fg { display: grid; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.fg h3 { margin: 0 0 2px; font: 600 12px/1 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
+.fg label.f { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.fg input[type=number], .fg input[type=password], .fg input[type=text], .fg select { width: 100%; background: var(--raise); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; color: var(--fg); }
+.fg .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fg .checks { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.note { color: var(--dim); font-size: 11.5px; line-height: 1.55; margin: 0; }
+.keyrow { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.cal table.t td, .cal table.t th { font-size: 12px; }
+.cal .short { color: var(--dim); }
+.toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--raise); border: 1px solid var(--amber); color: var(--fg); padding: 10px 14px; border-radius: 9px; max-width: min(92vw, 560px); font-size: 12.5px; z-index: 20; box-shadow: 0 8px 30px #0008; pointer-events: none; }
+@media (max-width: 420px) { .base { font-size: 21px; } .top h1 { font-size: 24px; } table.t td { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Agente <b>SUPER</b> <i>·</i></h1>
+      <div class="sub">v14.6-R · Binance futuros · protocolo Trader ultimate</div>
+    </div>
+    <div class="run"><span class="dot" id="dot"></span><span id="runtxt">a arrancar…</span></div>
+  </header>
+  <div class="bar">
+    <button class="go" id="go" type="button">Varrer agora</button>
+    <label class="tog"><input type="checkbox" id="auto"> Agente ativo</label>
+    <label class="tog"><input type="checkbox" id="wake"> Ecrã sempre ligado</label>
+    <span class="meta" id="wakeinfo"></span>
+  </div>
+  <div class="banner" id="banner" hidden><span id="bannertxt"></span><button id="bannerx" type="button" aria-label="Fechar">×</button></div>
+  <section class="prog" id="prog" hidden><div class="pbar"><span id="pfill"></span></div><p id="ptxt"></p></section>
+  <nav class="tabs" role="tablist">
+    <button type="button" data-tab="sinais" aria-selected="true">Sinais</button>
+    <button type="button" data-tab="registo" aria-selected="false">Registo</button>
+    <button type="button" data-tab="calib" aria-selected="false">Calibração</button>
+    <button type="button" data-tab="defs" aria-selected="false">Definições</button>
+  </nav>
+  <section id="tab-sinais" style="display:grid;gap:12px"></section>
+  <section id="tab-registo" hidden style="display:grid;gap:10px"></section>
+  <section id="tab-calib" hidden style="display:grid;gap:10px"></section>
+  <section id="tab-defs" hidden></section>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+// Formatos pt-PT e pequenos utilitários partilhados
+(function (root) {
+  'use strict';
+  const TU = root.TU = root.TU || {};
+  const nf = {};
+  const isNum = (x) => typeof x === 'number' && isFinite(x);
+  TU.fmtN = (x, d) => !isNum(x) ? '—' : (nf[d] || (nf[d] = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: d, maximumFractionDigits: d }))).format(x);
+  TU.fmtP = (p) => {
+    if (!isNum(p)) return '—';
+    const a = Math.abs(p);
+    const d = a >= 1000 ? 2 : a >= 100 ? 3 : a >= 1 ? 4 : a >= 0.1 ? 5 : a >= 0.01 ? 6 : a >= 0.0001 ? 7 : 9;
+    return TU.fmtN(p, d);
+  };
+  const pad = (n) => String(n).padStart(2, '0');
+  TU.fmtT = (t) => { if (!t) return '—'; const d = new Date(t); return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
+  TU.fmtDate = (t) => { const d = new Date(t); return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear(); };
+  TU.sgn = (x, d) => !isNum(x) ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + TU.fmtN(Math.abs(x), d);
+  TU.usd = (x) => {
+    if (!isNum(x)) return '—';
+    const a = Math.abs(x);
+    if (a >= 1e9) return TU.fmtN(x / 1e9, 2) + ' mM USD';
+    if (a >= 1e6) return TU.fmtN(x / 1e6, 2) + ' M USD';
+    if (a >= 1e3) return TU.fmtN(x / 1e3, 1) + ' mil USD';
+    return TU.fmtN(x, 0) + ' USD';
+  };
+  TU.qty = (q) => {
+    if (!isNum(q)) return '—';
+    const a = Math.abs(q);
+    const d = a >= 1000 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : a >= 0.01 ? 4 : 6;
+    return TU.fmtN(q, d) + ' moedas';
+  };
+  TU.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+})(typeof window !== 'undefined' ? window : globalThis);
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Motor SUPER BUY / SUPER SELL — transposição do Pine "OB/FVG v14.6-R"
+// Base: o motor JS do radar v14.5.1-R, com as alterações da v14.5.2 e da v14.6:
+//   · TF superior lido na vela FECHADA ([1] + lookahead_on)
+//   · teto do alvo em 3R
+//   · o stop nunca fica dentro da vela do sinal
+//   · SUPER SELL = topo ESTRUTURAL (quebra do mínimo de oscilação ou LH)
+//   · o SUPER SELL antigo (armado) e o rompimento de baixa passam a AVISO ⚠
+//   · SUPER BUY ★ refinado (rompimento acima das EMAs com RSI<60, ou fundo
+//     confirmado depois de queda de 100 velas). O sinal é o mesmo; só a etiqueta muda.
+// Só velas FECHADAS. CVD: delta taker real na Binance, geométrico no resto.
+// ═══════════════════════════════════════════════════════════════════════════
+(function (root) {
+  'use strict';
+
+  const P = {
+    emaFast: 21, emaSlow: 72, atrLen: 14,
+    compThr: 0.003, compAvg: 14,
+    cvdLookback: 50, cvdSmooth: 5,
+    stochK: 14, stochD: 3, stochSmooth: 3, stochOS: 25, stochOB: 75,
+    extThr: 2.5, rocLen: 3, rsiLen: 14, divLookback: 10, bbLen: 20, bbMult: 2.0,
+    minScoreCont: 3, minScoreRev: 4,
+    zoneTolATR: 0.5, maxStretchATR: 2.0,
+    minRR: 1.5, swingLen: 10, stopBufATR: 0.25, minStopATR: 0.3, maxStopATR: 3.0,
+    maxTargetATR: 12.0, magnetMaxATR: 6.0, rrFallback: 2.0, tpCapR: 3.0,
+    cooldown: 6, reentryATR: 1.5,
+    atrRegLen: 50, expThr: 1.25, exitThr: 1.0, slopeLen: 10, slopeMin: 0.5,
+    brkLen: 20, brkVolMult: 2.0, brkBodyATR: 1.0, brkClosePct: 0.70, brkCompBars: 30,
+    clxVolMult: 2.0, clxWickPct: 0.35, clxClosePct: 0.50, clxRangeATR: 1.5,
+    clxExtATR: 2.0, clxLen: 20, clxMinRej: 2,
+    clxDryMult: 0.70, clxDryFade: 20,
+    armWin: 6,
+    stMssWin: 30, stLhWin: 40, stUseLH: true, stTgtR: 2.0,
+    sbRefLvl: 60, sbRetLen: 100,
+    minRiskATR: 0.8, panelBase: 3,
+    obMax: 10, fvgMax: 10,
+  };
+
+  const NA = NaN;
+  const isNa = (x) => x !== x || x === undefined || x === null;
+
+  function sma(src, n) {
+    const out = new Array(src.length).fill(NA);
+    for (let i = n - 1; i < src.length; i++) {
+      let s = 0, ok = true;
+      for (let k = i - n + 1; k <= i; k++) { if (isNa(src[k])) { ok = false; break; } s += src[k]; }
+      out[i] = ok ? s / n : NA;
+    }
+    return out;
+  }
+  function sum(src, n) {
+    const out = new Array(src.length).fill(NA);
+    for (let i = n - 1; i < src.length; i++) {
+      let s = 0, ok = true;
+      for (let k = i - n + 1; k <= i; k++) { if (isNa(src[k])) { ok = false; break; } s += src[k]; }
+      out[i] = ok ? s : NA;
+    }
+    return out;
+  }
+  function ema(src, n) {
+    const a = 2 / (n + 1), out = new Array(src.length).fill(NA);
+    let prev = NA;
+    for (let i = 0; i < src.length; i++) {
+      const x = src[i];
+      if (isNa(x)) { out[i] = NA; prev = NA; continue; }
+      prev = isNa(prev) ? x : a * x + (1 - a) * prev;
+      out[i] = prev;
+    }
+    return out;
+  }
+  function rma(src, n) {
+    const a = 1 / n, s = sma(src, n), out = new Array(src.length).fill(NA);
+    let prev = NA;
+    for (let i = 0; i < src.length; i++) {
+      if (isNa(prev)) prev = s[i];
+      else prev = isNa(src[i]) ? NA : a * src[i] + (1 - a) * prev;
+      out[i] = prev;
+    }
+    return out;
+  }
+  function highest(src, n) {
+    const out = new Array(src.length).fill(NA);
+    for (let i = n - 1; i < src.length; i++) {
+      let m = -Infinity;
+      for (let k = i - n + 1; k <= i; k++) { if (isNa(src[k])) { m = NA; break; } if (src[k] > m) m = src[k]; }
+      out[i] = m;
+    }
+    return out;
+  }
+  function lowest(src, n) {
+    const out = new Array(src.length).fill(NA);
+    for (let i = n - 1; i < src.length; i++) {
+      let m = Infinity;
+      for (let k = i - n + 1; k <= i; k++) { if (isNa(src[k])) { m = NA; break; } if (src[k] < m) m = src[k]; }
+      out[i] = m;
+    }
+    return out;
+  }
+  function stdevPop(src, n) {
+    const m = sma(src, n), out = new Array(src.length).fill(NA);
+    for (let i = n - 1; i < src.length; i++) {
+      if (isNa(m[i])) continue;
+      let s = 0;
+      for (let k = i - n + 1; k <= i; k++) s += (src[k] - m[i]) ** 2;
+      out[i] = Math.sqrt(s / n);
+    }
+    return out;
+  }
+  const at = (arr, i) => (i < 0 ? NA : arr[i]);
+
+  function atrSeries(h, l, c, n) {
+    const tr = h.map((_, i) => i === 0 ? h[i] - l[i]
+      : Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1])));
+    return rma(tr, n);
+  }
+  function rsiSeries(c, n) {
+    const up = c.map((x, i) => i === 0 ? NA : Math.max(x - c[i - 1], 0));
+    const dn = c.map((x, i) => i === 0 ? NA : -Math.min(x - c[i - 1], 0));
+    const ru = rma(up, n), rd = rma(dn, n);
+    return c.map((_, i) => isNa(ru[i]) || isNa(rd[i]) ? NA : rd[i] === 0 ? 100 : ru[i] === 0 ? 0 : 100 - 100 / (1 + ru[i] / rd[i]));
+  }
+  function slowKSeries(h, l, c) {
+    const hh = highest(h, P.stochK), ll = lowest(l, P.stochK);
+    const raw = c.map((x, i) => { const d = hh[i] - ll[i]; return isNa(d) || d === 0 ? NA : 100 * (x - ll[i]) / d; });
+    return sma(raw, P.stochSmooth);
+  }
+
+  // ---------- timeframe superior ----------
+  const DAY = 86400000, WEEK = 7 * DAY, MON0 = 4 * DAY, MONTH = 30 * DAY;
+  function htfFor(tfMs) {
+    const s = tfMs / 1000;
+    if (s <= 60) return 15 * 60000;
+    if (s <= 300) return 3600000;
+    if (s <= 1800) return 4 * 3600000;
+    if (s <= 14400) return DAY;
+    if (s <= 86400) return WEEK;
+    return MONTH;
+  }
+  function periodStart(t, htfMs) {
+    if (htfMs === WEEK) return t - ((((t - MON0) % WEEK) + WEEK) % WEEK);
+    if (htfMs === MONTH) { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); }
+    return t - (t % htfMs);
+  }
+  function aggregate(bars, htfMs) {
+    const out = [];
+    for (const b of bars) {
+      const ps = periodStart(b.t, htfMs);
+      const last = out[out.length - 1];
+      const hasD = b.d !== undefined && !isNa(b.d);
+      if (last && last.t === ps) {
+        last.h = Math.max(last.h, b.h); last.l = Math.min(last.l, b.l); last.c = b.c; last.v += b.v;
+        if (hasD && last.d !== undefined) last.d += b.d; else delete last.d;
+      } else {
+        const nb = { t: ps, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v };
+        if (hasD) nb.d = b.d;
+        out.push(nb);
+      }
+    }
+    return out;
+  }
+
+  // ═════════════════════════════════════════════════════════════════════════
+  // run(bars, tfMs, htfBars?, opts?)
+  //   bars: [{t, o, h, l, c, v, d?}] por ordem, SÓ velas fechadas
+  // ═════════════════════════════════════════════════════════════════════════
+  function run(bars, tfMs, htfBars, opts) {
+    const O = Object.assign({ minQuality: 50, hardHideTop: false, warnBars: 3 }, opts || {});
+    const N = bars.length;
+    const o = bars.map(b => b.o), h = bars.map(b => b.h), l = bars.map(b => b.l);
+    const c = bars.map(b => b.c), v = bars.map(b => b.v);
+    const EPS = 1e-12;
+
+    const emaF = ema(c, P.emaFast), emaS = ema(c, P.emaSlow);
+    const atr = atrSeries(h, l, c, P.atrLen);
+    const atrAvg = sma(atr, P.compAvg);
+    const isComp = c.map((x, i) => Math.abs(emaF[i] - emaS[i]) / x < P.compThr && atr[i] < atrAvg[i]);
+
+    const delta = bars.map(b => {
+      if (b.d !== undefined && !isNa(b.d)) return b.d;
+      const r = b.h - b.l; return r > 0 ? b.v * (b.c - b.l) / r - b.v * (b.h - b.c) / r : 0;
+    });
+    const cvd = ema(sum(delta, P.cvdLookback), P.cvdSmooth);
+    const cvdSlope = Math.max(1, Math.round(P.cvdSmooth / 2));
+    const cvdRising = cvd.map((x, i) => x > at(cvd, i - cvdSlope));
+    const cvdFalling = cvd.map((x, i) => x < at(cvd, i - cvdSlope));
+
+    const slowK = slowKSeries(h, l, c);
+    const emaDev = c.map((x, i) => (x - emaS[i]) / atr[i]);
+    const roc = c.map((x, i) => i < P.rocLen ? NA : (x - c[i - P.rocLen]) / c[i - P.rocLen] * 100);
+    const rsi = rsiSeries(c, P.rsiLen);
+    const lowL10 = lowest(l, P.divLookback), highH10 = highest(h, P.divLookback);
+    const lowR10 = lowest(rsi, P.divLookback), highR10 = highest(rsi, P.divLookback);
+    const bbMid = sma(c, P.bbLen), bbSd = stdevPop(c, P.bbLen);
+    const bbUp = bbMid.map((m, i) => m + P.bbMult * bbSd[i]), bbLo = bbMid.map((m, i) => m - P.bbMult * bbSd[i]);
+    const volAvg = sma(v, 20);
+    const lowN = lowest(l, P.swingLen), highN = highest(h, P.swingLen);
+    const atrLong = atrSeries(h, l, c, P.atrRegLen);
+    const hi20 = highest(h, P.brkLen), lo20 = lowest(l, P.brkLen);
+    const clxHi = highest(h, P.clxLen), clxLo = lowest(l, P.clxLen);
+    const vol5 = sum(v, 5);
+
+    // pivots (lookup 1) — o pivot da vela i-1 confirma-se na vela i
+    const top = new Array(N).fill(NA), bottom = new Array(N).fill(NA);
+    for (let i = 0; i < N; i++) {
+      const pH = i >= 2 && h[i - 1] > h[i - 2] && h[i - 1] >= h[i];
+      const pL = i >= 2 && l[i - 1] < l[i - 2] && l[i - 1] <= l[i];
+      top[i] = pH ? h[i - 1] : (i > 0 ? top[i - 1] : NA);
+      bottom[i] = pL ? l[i - 1] : (i > 0 ? bottom[i - 1] : NA);
+    }
+
+    // timeframe superior: sempre a vela FECHADA anterior (v14.5.2)
+    const htfMs = htfFor(tfMs);
+    const H = (htfBars && htfBars.length) ? htfBars : aggregate(bars, htfMs);
+    const Hc = H.map(b => b.c);
+    const hF = ema(Hc, P.emaFast), hS = ema(Hc, P.emaSlow);
+    const hK = slowKSeries(H.map(b => b.h), H.map(b => b.l), Hc);
+    const hIdx = new Map(H.map((b, j) => [b.t, j]));
+    function htfAt(i) {
+      const j = hIdx.get(periodStart(bars[i].t, htfMs));
+      if (j === undefined) return null;
+      const k = j - 1;
+      return k < 0 ? null : { f: hF[k], s: hS[k], K: hK[k] };
+    }
+
+    const bullOB = [], bearOB = [], bullFVG = [], bearFVG = [];
+    let lastComp = -999, regime = 0;
+    let lastBar = -999, lastDir = 0, lastScore = 0, lastPrice = NA;
+    // SUPER SELL armado (v14.5.2) — agora só alimenta o aviso ⚠
+    let armHi = NA, armBar = -999;
+    // SUPER SELL estrutural (v14.6)
+    let stPivLo = NA, stPivLoBar = -1;
+    let stState = 0, stTopHi = NA, stTopBar = -1, stLeg = NA, stLegBar = -1, stMss = -1, stProof = 0, stProofList = [];
+    const signals = [], warnings = [];
+    const regimeAt = new Array(N).fill(0);
+
+    const push = (arr, bx, max) => { if (arr.length > max) arr.shift(); arr.push(bx); };
+    const control = (arr, i) => {
+      for (const bx of arr) {
+        const touch = (h[i] > bx.bot && l[i] < bx.bot) || (h[i] > bx.top && l[i] < bx.top);
+        if (bx.right === i && !touch) bx.right = i + 1;
+      }
+    };
+    const alive = (bx, i) => bx.right >= i;
+    const snapZones = (arr, i, kind) => arr.filter(bx => alive(bx, i)).map(bx => ({ top: bx.top, bot: bx.bot, kind }));
+
+    for (let i = 0; i < N; i++) {
+      const A = atr[i];
+      if (isComp[i]) lastComp = i;
+
+      if (i >= 2) {
+        if (c[i - 2] < o[i - 2] && c[i - 1] > o[i - 1] && c[i - 1] > h[i - 2])
+          push(bullOB, { top: h[i - 2], bot: Math.min(l[i - 2], l[i - 1]), right: i }, P.obMax);
+        if (c[i - 2] > o[i - 2] && c[i - 1] < o[i - 1] && c[i - 1] < l[i - 2])
+          push(bearOB, { top: Math.max(h[i - 2], h[i - 1]), bot: l[i - 2], right: i }, P.obMax);
+      }
+      control(bearOB, i); control(bullOB, i);
+      if (i >= 2) {
+        if (l[i] > h[i - 2]) push(bullFVG, { top: l[i], bot: h[i - 2], right: i }, P.fvgMax);
+        if (h[i] < l[i - 2]) push(bearFVG, { top: l[i - 2], bot: h[i], right: i }, P.fvgMax);
+      }
+      control(bearFVG, i); control(bullFVG, i);
+
+      // pivots de 2 barras do estrutural (confirmados duas velas depois)
+      const stIsPH = i >= 4 && h[i - 2] > h[i - 3] && h[i - 2] > h[i - 4] && h[i - 2] >= h[i - 1] && h[i - 2] >= h[i];
+      const stIsPL = i >= 4 && l[i - 2] < l[i - 3] && l[i - 2] < l[i - 4] && l[i - 2] <= l[i - 1] && l[i - 2] <= l[i];
+      if (stIsPL) { stPivLo = l[i - 2]; stPivLoBar = i - 2; }
+
+      if (isNa(A)) { regimeAt[i] = regime; continue; }
+
+      const tol = P.zoneTolATR * A;
+      const near = (arr) => arr.some(bx => alive(bx, i) && l[i] <= bx.top + tol && h[i] >= bx.bot - tol);
+      const nearBull = near(bullOB) || near(bullFVG) || (!isNa(bottom[i]) && Math.abs(l[i] - bottom[i]) <= tol);
+      const nearBear = near(bearOB) || near(bearFVG) || (!isNa(top[i]) && Math.abs(h[i] - top[i]) <= tol);
+      const edgeBelow = (arr, ref, useTop) => { let b = NA; for (const bx of arr) if (alive(bx, i)) { const x = useTop ? bx.top : bx.bot; if (x < ref && (isNa(b) || x > b)) b = x; } return b; };
+      const edgeAbove = (arr, ref, useTop) => { let b = NA; for (const bx of arr) if (alive(bx, i)) { const x = useTop ? bx.top : bx.bot; if (x > ref && (isNa(b) || x < b)) b = x; } return b; };
+
+      const bullExt = emaDev[i] < -P.extThr, bearExt = emaDev[i] > P.extThr;
+      const momBull = at(roc, i - 1) < -3 && roc[i] > at(roc, i - 1) && c[i] > o[i];
+      const momBear = at(roc, i - 1) > 3 && roc[i] < at(roc, i - 1) && c[i] < o[i];
+      const bullDiv = l[i] < at(lowL10, i - 1) && rsi[i] > at(lowR10, i - 1) && rsi[i] < 50;
+      const bearDiv = h[i] > at(highH10, i - 1) && rsi[i] < at(highR10, i - 1) && rsi[i] > 50;
+      const rng = h[i] - l[i], uW = h[i] - Math.max(o[i], c[i]), lW = Math.min(o[i], c[i]) - l[i], body = Math.abs(c[i] - o[i]);
+      const bullPin = rng > 0 && lW >= 0.55 * rng && body <= 0.35 * rng;
+      const bearPin = rng > 0 && uW >= 0.55 * rng && body <= 0.35 * rng;
+      const bullEng = i > 0 && c[i] > o[i] && c[i] > o[i - 1] && o[i] <= c[i - 1] && o[i - 1] > c[i - 1];
+      const bearEng = i > 0 && c[i] < o[i] && c[i] < o[i - 1] && o[i] >= c[i - 1] && o[i - 1] < c[i - 1];
+      const volClxBull = v[i] > 3 * volAvg[i] && c[i] > o[i], volClxBear = v[i] > 3 * volAvg[i] && c[i] < o[i];
+      const volSurge = v[i] > 1.5 * volAvg[i];
+
+      const C = (x) => (x ? 1 : 0);
+      const bC1c = emaF[i] > emaS[i] && c[i] > emaF[i], sC1c = emaF[i] < emaS[i] && c[i] < emaF[i];
+      const bC2 = slowK[i] < P.stochOS, sC2 = slowK[i] > P.stochOB;
+      const bC3 = momBull || bullDiv, sC3 = momBear || bearDiv;
+      const bC4 = cvdRising[i] || (volSurge && c[i] > o[i]) || volClxBull;
+      const sC4 = cvdFalling[i] || (volSurge && c[i] < o[i]) || volClxBear;
+      const bC6 = bullPin || bullEng || l[i] <= bbLo[i], sC6 = bearPin || bearEng || h[i] >= bbUp[i];
+      const rest = (a, b, d, e, f) => C(a) + C(b) + C(d) + C(e) + C(f);
+      const sBullCont = C(bC1c) + rest(bC2, bC3, bC4, nearBull, bC6);
+      const sBullRev = C(bullExt) + rest(bC2, bC3, bC4, nearBull, bC6);
+      const sBearCont = C(sC1c) + rest(sC2, sC3, sC4, nearBear, sC6);
+      const sBearRev = C(bearExt) + rest(sC2, sC3, sC4, nearBear, sC6);
+
+      // --- stops base + íman ---
+      const buf = P.stopBufATR * A;
+      const zL = edgeBelow(bullOB, c[i], false), zS = edgeAbove(bearOB, c[i], true);
+      const swL = lowN[i] - buf, swS = highN[i] + buf;
+      const baseL = isNa(zL) ? swL : Math.max(zL - buf, swL);
+      const baseS = isNa(zS) ? swS : Math.min(zS + buf, swS);
+      const magDist = P.magnetMaxATR * A;
+      const magBelow = (arr) => { let b = NA; for (const bx of arr) if (alive(bx, i) && bx.top < baseL && c[i] - bx.bot <= magDist && (isNa(b) || bx.bot < b)) b = bx.bot; return b; };
+      const magAbove = (arr) => { let b = NA; for (const bx of arr) if (alive(bx, i) && bx.bot > baseS && bx.top - c[i] <= magDist && (isNa(b) || bx.top > b)) b = bx.top; return b; };
+      const mbo = magBelow(bullOB), mbf = magBelow(bullFVG);
+      const magB = isNa(mbo) ? mbf : isNa(mbf) ? mbo : Math.min(mbo, mbf);
+      const mso = magAbove(bearOB), msf = magAbove(bearFVG);
+      const magS = isNa(mso) ? msf : isNa(msf) ? mso : Math.max(mso, msf);
+      let stopL = !isNa(magB) ? Math.min(baseL, magB - buf) : baseL;
+      let stopS = !isNa(magS) ? Math.max(baseS, magS + buf) : baseS;
+
+      // --- regime ---
+      const volExp = atrLong[i] > 0 ? A / atrLong[i] : 1.0;
+      const slope = (emaF[i] - at(emaF, i - P.slopeLen)) / A;
+      if (volExp >= P.expThr && emaF[i] > emaS[i] && slope >= P.slopeMin) regime = 1;
+      else if (volExp >= P.expThr && emaF[i] < emaS[i] && slope <= -P.slopeMin) regime = -1;
+      else if (volExp < P.exitThr) regime = 0;
+      regimeAt[i] = regime;
+      const regUp = regime === 1, regDn = regime === -1;
+
+      // --- rompimento ---
+      const bHi = at(hi20, i - 1), bLo = at(lo20, i - 1);
+      const bRng = Math.max(EPS, rng);
+      const bComp = P.brkCompBars === 0 || (i - lastComp) <= P.brkCompBars;
+      const bVol = v[i] >= P.brkVolMult * volAvg[i], bBody = body >= P.brkBodyATR * A;
+      const brkL = c[i] > bHi && bVol && bBody && (c[i] - l[i]) / bRng >= P.brkClosePct && (bComp || regime === 1);
+      const brkS = c[i] < bLo && bVol && bBody && (h[i] - c[i]) / bRng >= P.brkClosePct && (bComp || regime === -1);
+      if (brkL) stopL = Math.min(l[i], bHi) - buf;
+      if (brkS) stopS = Math.max(h[i], bLo) + buf;
+
+      // --- clímax ---
+      const cR = Math.max(EPS, rng);
+      const cVol = (k) => v[k] >= P.clxVolMult * volAvg[k];
+      const cBig = (k) => Math.max(EPS, h[k] - l[k]) >= P.clxRangeATR * atr[k];
+      const cDry = (k) => v[k] <= P.clxDryMult * volAvg[k] && volAvg[k] < at(volAvg, k - P.clxDryFade);
+      const sigUp = (k) => (cVol(k) && cBig(k)) || cDry(k);
+      const sigDn = (k) => cVol(k) && cBig(k);
+      const newHi = (k) => h[k] >= clxHi[k], newLo = (k) => l[k] <= clxLo[k];
+      const hardUp = newHi(i) && sigUp(i) && emaDev[i] >= P.clxExtATR;
+      const hardDn = newLo(i) && sigDn(i) && emaDev[i] <= -P.clxExtATR;
+      const upWkPct = uW / cR;
+      const rejUp = C(upWkPct >= P.clxWickPct) + C((c[i] - l[i]) / cR <= P.clxClosePct) + C(c[i] < o[i]);
+      const rejDn = C(lW / cR >= P.clxWickPct) + C((h[i] - c[i]) / cR <= P.clxClosePct) + C(c[i] > o[i]);
+      const botBar = hardDn && rejDn >= P.clxMinRej;
+      const botCfm = i > 0 && newLo(i - 1) && sigDn(i - 1) && c[i] > h[i - 1] && emaDev[i - 1] <= -P.clxExtATR;
+      const botRaw = botBar || botCfm;
+
+      // --- SUPER SELL armado (v14.5.2) → só aviso ⚠ topo? ---
+      const armSig = hardUp;
+      if (!isNa(armHi) && h[i] > armHi && !armSig) armHi = NA;
+      if (armSig) { armHi = h[i]; armBar = i; }
+      const armLive = !isNa(armHi) && i - armBar <= P.armWin;
+      const armStop = (isNa(armHi) ? 0 : armHi) + buf;
+      const ssF1 = armSig && (rejUp === 3 || (rejUp >= P.clxMinRej && !isNa(at(top, i - 1)) && h[i] > top[i - 1] && c[i] < top[i - 1]));
+      const ssF2 = armLive && i > armBar && c[i] < o[i] && c[i] < at(l, i - 1) && armStop - c[i] <= P.maxStopATR * A;
+      const oldTopRaw = ssF1 || ssF2;
+      if (oldTopRaw) armHi = NA;
+
+      // --- SUPER SELL estrutural (v14.6) ---
+      const stCtx = h[i] >= clxHi[i] && emaDev[i] >= P.clxExtATR;
+      let stPh = NA, stPo = 0;
+      for (let m = 40; m >= 5; m--) { const hm = at(h, i - m); if (!isNa(hm) && (isNa(stPh) || hm > stPh)) { stPh = hm; stPo = m; } }
+      const stHH = !isNa(stPh) && h[i] > stPh;
+      const prRsi = stHH && rsi[i] < at(rsi, i - stPo);
+      const prCvd = stHH && cvd[i] < at(cvd, i - stPo);
+      const prVol = !isNa(stPh) && vol5[i] < at(vol5, i - stPo);
+      const prWk = upWkPct >= 0.35;
+      const proofNow = C(prRsi) + C(prCvd) + C(prVol) + C(prWk);
+      const proofListNow = [prRsi && 'divergência RSI', prCvd && 'divergência CVD', prVol && 'volume a secar', prWk && 'mecha'].filter(Boolean);
+      let stQuebra = false, stLHnow = false, stStop = NA;
+      if (stCtx && (stState === 0 || h[i] > stTopHi)) {
+        stState = 1; stTopHi = h[i]; stTopBar = i; stLeg = stPivLo; stLegBar = stPivLoBar; stProof = proofNow; stProofList = proofListNow;
+      } else if (stState !== 0 && h[i] > stTopHi) stState = 0;
+      if (stState === 1 && i > stTopBar) {
+        if (!isNa(stLeg) && stLegBar < stTopBar && c[i] < stLeg) { stState = 2; stMss = i; stQuebra = true; stStop = stTopHi + buf; }
+        else if (i - stTopBar > P.stMssWin) stState = 0;
+      } else if (stState === 2) {
+        if (stIsPH && i - 2 > stMss && h[i - 2] < stTopHi && c[i] < h[i - 2]) { stLHnow = P.stUseLH; stStop = h[i - 2] + buf; stState = 0; }
+        else if (i - stMss > P.stLhWin) stState = 0;
+      }
+      const topRaw = stQuebra || stLHnow;
+
+      if (topRaw) stopS = stStop;
+      if (botRaw) stopL = Math.min(l[i], botCfm ? l[i - 1] : l[i]) - buf;
+      // v14.5.2 · o stop nunca fica dentro da vela que gerou o sinal
+      stopL = Math.min(stopL, l[i] - buf);
+      stopS = Math.max(stopS, h[i] + buf);
+
+      const riskL = c[i] - stopL, riskS = stopS - c[i];
+      const riskLOk = riskL >= P.minStopATR * A && riskL <= P.maxStopATR * A;
+      const riskSOk = riskS >= P.minStopATR * A && riskS <= P.maxStopATR * A;
+
+      // --- alvos (com teto em R) ---
+      const maxT = P.maxTargetATR * A;
+      const up = [edgeAbove(bearOB, c[i], false), edgeAbove(bearFVG, c[i], false), top[i] > c[i] ? top[i] : NA,
+        emaF[i] > c[i] ? emaF[i] : NA, emaS[i] > c[i] ? emaS[i] : NA, bbMid[i] > c[i] ? bbMid[i] : NA, bbUp[i]];
+      const dn = [edgeBelow(bullOB, c[i], true), edgeBelow(bullFVG, c[i], true), bottom[i] < c[i] ? bottom[i] : NA,
+        emaF[i] < c[i] ? emaF[i] : NA, emaS[i] < c[i] ? emaS[i] : NA, bbMid[i] < c[i] ? bbMid[i] : NA, bbLo[i]];
+      let pkL = NA; for (const x of up) if (!isNa(x) && x >= c[i] + P.minRR * riskL && x - c[i] <= maxT && (isNa(pkL) || x < pkL)) pkL = x;
+      let pkS = NA; for (const x of dn) if (!isNa(x) && x <= c[i] - P.minRR * riskS && c[i] - x <= maxT && (isNa(pkS) || x > pkS)) pkS = x;
+      const tpLRaw = !isNa(pkL) ? pkL : c[i] + Math.min(maxT, P.rrFallback * riskL);
+      const tpSRaw = !isNa(pkS) ? pkS : c[i] - Math.min(maxT, P.rrFallback * riskS);
+      let tpL = P.tpCapR > 0 ? Math.min(tpLRaw, c[i] + P.tpCapR * riskL) : tpLRaw;
+      let tpS = P.tpCapR > 0 ? Math.max(tpSRaw, c[i] - P.tpCapR * riskS) : tpSRaw;
+      let rrL = riskL > 0 ? (tpL - c[i]) / riskL : 0, rrS = riskS > 0 ? (c[i] - tpS) / riskS : 0;
+      if (topRaw && riskS > 0) { tpS = c[i] - P.stTgtR * riskS; rrS = P.stTgtR; }
+
+      // --- portas ---
+      const compOk = !isComp[i];
+      const baseBuy = compOk && c[i] > o[i] && nearBull && (c[i] - emaF[i]) / A <= P.maxStretchATR && rrL >= P.minRR && riskLOk;
+      const baseSell = compOk && c[i] < o[i] && nearBear && (emaF[i] - c[i]) / A <= P.maxStretchATR && rrS >= P.minRR && riskSOk;
+      const hx = htfAt(i);
+      const htfUp = !!hx && !isNa(hx.f) && !isNa(hx.s) && hx.f > hx.s;
+      const htfDn = !!hx && !isNa(hx.f) && !isNa(hx.s) && hx.f < hx.s;
+      const htfOS = !!hx && !isNa(hx.K) && hx.K < P.stochOS + 10;
+      const htfOBz = !!hx && !isNa(hx.K) && hx.K > P.stochOB - 10;
+
+      const reentry = (dir, sc) => (i - lastBar >= P.cooldown) &&
+        (lastDir !== dir || sc >= lastScore + 2 || isNa(lastPrice) || Math.abs(c[i] - lastPrice) >= P.reentryATR * A);
+
+      const buyCont = baseBuy && (htfUp || regUp) && sBullCont >= P.minScoreCont && reentry(1, sBullCont) && !regDn;
+      const sellCont = baseSell && (htfDn || regDn) && sBearCont >= P.minScoreCont && reentry(-1, sBearCont) && !regUp;
+      const buyRev = baseBuy && (htfUp || htfOS) && bullExt && sBullRev >= P.minScoreRev && reentry(1, sBullRev) && !regDn;
+      const sellRev = baseSell && (htfDn || htfOBz) && bearExt && sBearRev >= P.minScoreRev && reentry(-1, sBearRev) && !regUp;
+      const buyBrk = brkL && riskL > 0 && reentry(1, sBullCont);
+      const sellBrkWarn = brkS && riskS > 0 && reentry(-1, sBearCont);   // v14.6: aviso, não SUPER SELL
+      const sellTop = topRaw && riskS > 0;
+      const buyBot = botRaw && riskL > 0;
+
+      const buyRaw = buyBot || buyBrk || buyRev || buyCont;
+      const sellRaw = sellTop || sellRev || sellCont;
+      const buySig = buyRaw && !(sellTop && !buyBot && !buyBrk);
+      const sellSig = sellRaw && !buySig;
+
+      const noiseBuyOk = riskL >= P.minRiskATR * A;
+      const noiseSellOk = riskS >= P.minRiskATR * A;
+      const qualBuy = buyBot ? 90 : (45 + (noiseBuyOk ? 14 : 0) + (regUp ? 20 : 10) + 12);
+      const qualSell = 90; // estrutural
+      const buyOk = qualBuy >= O.minQuality && (!O.hardHideTop || sBullCont < P.panelBase + 3);
+      const sellOk = qualSell >= O.minQuality && (!O.hardHideTop || sBearCont < P.panelBase + 3);
+
+      const sbPlot = buySig && (buyBot || buyBrk) && buyOk;
+      const ssPlot = sellSig && sellTop && sellOk;
+
+      // snapshot dos níveis na vela do sinal, para o plano do protocolo
+      const snap = () => {
+        const zb = snapZones(bullOB, i, 'OB+').concat(snapZones(bullFVG, i, 'FVG+'));
+        const zs = snapZones(bearOB, i, 'OB−').concat(snapZones(bearFVG, i, 'FVG−'));
+        let maxUW = 0, maxLW = 0;
+        for (let k = Math.max(0, i - 20); k <= i; k++) {
+          const ru = h[k] - Math.max(o[k], c[k]), rl = Math.min(o[k], c[k]) - l[k];
+          if (ru > maxUW) maxUW = ru; if (rl > maxLW) maxLW = rl;
+        }
+        return {
+          atr: A, emaF: emaF[i], emaS: emaS[i], bbMid: bbMid[i], bbUp: bbUp[i], bbLo: bbLo[i],
+          pivTop: top[i], pivBot: bottom[i], hi: h[i], lo: l[i], rsi: rsi[i],
+          zonesBull: zb, zonesBear: zs, maxUpWick: maxUW, maxLoWick: maxLW, magDist,
+          hi20: hi20[i], lo20: lo20[i],
+        };
+      };
+
+      if (sbPlot) {
+        const sbIsBrk = c[i] > emaF[i] && c[i] > emaS[i] && rsi[i] < P.sbRefLvl;
+        const sbIsBot = botCfm && c[i] < at(c, i - P.sbRetLen);
+        const star = sbIsBrk || sbIsBot;
+        const eng = botCfm ? 'clímax cfm' : buyBot ? 'clímax' : 'rompimento';
+        signals.push({
+          i, t: bars[i].t, side: 'BUY', engine: eng, star, starKind: sbIsBot && sbIsBrk ? 'fundo + rompimento' : sbIsBot ? 'fundo' : sbIsBrk ? 'rompimento' : '',
+          price: c[i], stop: stopL, tp: tpL, rr: rrL, tpStruct: !isNa(pkL), regime, qual: qualBuy, snap: snap(),
+          proofs: [], score: sBullCont,
+        });
+      }
+      if (ssPlot) {
+        signals.push({
+          i, t: bars[i].t, side: 'SELL', engine: stQuebra ? 'estrutural · quebra' : 'estrutural · LH', star: false, starKind: '',
+          price: c[i], stop: stopS, tp: tpS, rr: rrS, tpStruct: false, regime, qual: qualSell, snap: snap(),
+          proofs: stProofList.slice(), proofN: stProof, topHi: stTopHi, score: sBearCont,
+        });
+      }
+      if (i >= N - O.warnBars && !ssPlot) {
+        if (oldTopRaw) warnings.push({ i, t: bars[i].t, kind: '⚠ topo?', price: c[i] });
+        else if (sellBrkWarn) warnings.push({ i, t: bars[i].t, kind: '⚠ rompe↓', price: c[i] });
+      }
+
+      if (buySig) {
+        const isRev = buyRev && !buyBrk && !buyBot;
+        lastBar = i; lastDir = 1; lastScore = isRev ? sBullRev : sBullCont; lastPrice = c[i];
+      }
+      if (sellSig) {
+        const isRev = sellRev && !sellTop;
+        lastBar = i; lastDir = -1; lastScore = isRev ? sBearRev : sBearCont; lastPrice = c[i];
+      }
+    }
+
+    for (const s of signals) {
+      s.outcome = 'aberto';
+      for (let k = s.i + 1; k < N; k++) {
+        const hitS = s.side === 'BUY' ? l[k] <= s.stop : h[k] >= s.stop;
+        const hitT = s.side === 'BUY' ? h[k] >= s.tp : l[k] <= s.tp;
+        if (hitS) { s.outcome = 'SL'; break; }
+        if (hitT) { s.outcome = 'TP'; break; }
+      }
+      s.barsAgo = N - 1 - s.i;
+    }
+    const L = N - 1;
+    return {
+      signals, warnings, regime: regimeAt[L] || 0, lastClose: c[L], bars: N,
+      last: { atr: atr[L], emaF: emaF[L], emaS: emaS[L], rsi: rsi[L], close: c[L], t: bars[L].t },
+    };
+  }
+
+  const api = { run, aggregate, htfFor, periodStart, params: P, DAY, WEEK, MONTH, ema, atrSeries };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.V146 = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DADOS — Binance (futuros e spot), CoinGecko, DefiLlama, desbloqueios (oanor),
+// CryptoPanic e Claude. Tudo a partir do browser; chaves só no telemóvel.
+// ═══════════════════════════════════════════════════════════════════════════
+(function (root) {
+  'use strict';
+  const TU = root.TU = root.TU || {};
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const nextAt = {};
+  async function slot(key, gap) {
+    const now = Date.now(), t = Math.max(now, nextAt[key] || 0);
+    nextAt[key] = t + gap;
+    if (t > now) await sleep(t - now);
+  }
+  // pedido GET com ritmo por fonte, tempo limite e repetição em 429/5xx
+  async function get(key, urls, gap, opts) {
+    urls = Array.isArray(urls) ? urls : [urls];
+    opts = opts || {};
+    let last;
+    for (const url of urls) {
+      for (let a = 0; a < (opts.tries || 3); a++) {
+        await slot(key, gap || 50);
+        const ctl = new AbortController();
+        const to = setTimeout(() => ctl.abort(), opts.timeout || 15000);
+        try {
+          const r = await fetch(url, { cache: 'no-store', headers: opts.headers || undefined, signal: ctl.signal });
+          clearTimeout(to);
+          if (r.status === 429 || r.status === 418) { last = new Error('limite de pedidos (' + r.status + ')'); await sleep(3000 * (a + 1)); continue; }
+          if (r.status >= 500) { last = new Error('HTTP ' + r.status); await sleep(800 * (a + 1)); continue; }
+          if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+          return await r.json();
+        } catch (e) {
+          clearTimeout(to);
+          last = e;
+          if (e.status) break;                       // 4xx: não adianta repetir
+          if (e instanceof TypeError) break;         // rede ou CORS: tenta o endereço seguinte
+          await sleep(500 * (a + 1));
+        }
+      }
+    }
+    throw last || new Error('sem resposta');
+  }
+  TU.get = get;
+  TU.sleep = sleep;
+
+  // ---------- estado das fontes, para o ecrã ----------
+  const status = TU.srcStatus = {};
+  function mark(k, ok, note) { status[k] = { ok, note: note || '', at: Date.now() }; }
+  TU.markSrc = mark;
+
+  // ---------- Binance ----------
+  const BF = 'https://fapi.binance.com';
+  const BS = ['https://data-api.binance.vision', 'https://api.binance.com'];
+  const FAR = 4e12;   // deliveryDate de um perpétuo normal é 2100 (4133404800000)
+
+  const EXCL = new Set(['USDC', 'FDUSD', 'TUSD', 'USDP', 'DAI', 'BUSD', 'EUR', 'USDE', 'USD1', 'XUSD', 'BFUSD', 'PYUSD', 'RLUSD', 'USDS', 'WBTC', 'WETH', 'STETH', 'BTCDOM', 'DEFI', 'FOOTBALL', 'BLUEBIRD']);
+  function normBase(raw) {
+    const m = raw.match(/^(1000000|100000|10000|1000|1M)(?=[A-Z])/);
+    return { base: m ? raw.slice(m[1].length) : raw, mult: m ? (m[1] === '1M' ? 1e6 : +m[1]) : 1 };
+  }
+
+  let infoCache = null;
+  async function exchangeInfo(force) {
+    if (infoCache && !force && Date.now() - infoCache.at < 30 * 60000) return infoCache;
+    const info = await get('bf', BF + '/fapi/v1/exchangeInfo', 50);
+    const map = new Map();
+    for (const s of info.symbols) {
+      if (s.contractType !== 'PERPETUAL' || s.quoteAsset !== 'USDT') continue;
+      map.set(s.symbol, { symbol: s.symbol, status: s.status, baseAsset: s.baseAsset,
+        delivery: +s.deliveryDate && +s.deliveryDate < FAR ? +s.deliveryDate : null, onboard: +s.onboardDate || null });
+    }
+    infoCache = { at: Date.now(), map };
+    return infoCache;
+  }
+  TU.exchangeInfo = exchangeInfo;
+
+  // universo: top N por capitalização (CoinGecko) ∩ perpétuos USDT da Binance
+  let uniCache = null;
+  async function universe(topN, force) {
+    if (uniCache && !force && uniCache.topN === topN && Date.now() - uniCache.at < 30 * 60000) return uniCache.list;
+    const [info, tick] = await Promise.all([exchangeInfo(force), get('bf', BF + '/fapi/v1/ticker/24hr', 50)]);
+    mark('binance', true);
+    const bySym = new Map(tick.map((t) => [t.symbol, t]));
+    const byBase = new Map();
+    for (const s of info.map.values()) {
+      if (s.status !== 'TRADING') continue;
+      const t = bySym.get(s.symbol); if (!t) continue;
+      const { base, mult } = normBase(s.symbol.slice(0, -4));
+      if (EXCL.has(base) || /\d[LS]$/.test(base)) continue;
+      const row = { sym: s.symbol, raw: s.symbol.slice(0, -4), base, mult, delivery: s.delivery, onboard: s.onboard,
+        price: +t.lastPrice, chg24: +t.priceChangePercent, qv: +t.quoteVolume, hi24: +t.highPrice, lo24: +t.lowPrice };
+      const prev = byBase.get(base);
+      if (!prev || row.qv > prev.qv) byBase.set(base, row);
+    }
+    const out = [], taken = new Set();
+    try {
+      const seen = new Set();
+      for (let page = 1; page <= Math.ceil(Math.min(topN * 1.6, 1000) / 250) && out.length < topN; page++) {
+        const cg = await get('cg', 'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&price_change_percentage=7d&page=' + page, 2500);
+        if (!Array.isArray(cg) || !cg.length) break;
+        for (const c of cg) {
+          const s = String(c.symbol || '').toUpperCase();
+          if (seen.has(s)) continue;
+          seen.add(s);
+          const row = byBase.get(s);
+          if (!row) continue;
+          out.push(Object.assign({}, row, { rank: c.market_cap_rank, name: c.name, cgId: c.id, mcap: c.market_cap,
+            circ: c.circulating_supply, chg7d: c.price_change_percentage_7d_in_currency }));
+          taken.add(s);
+          if (out.length >= topN) break;
+        }
+      }
+      mark('coingecko', true);
+    } catch (e) { mark('coingecko', false, 'sem resposta — ranking por volume'); }
+    if (out.length < topN) {
+      const rest = [...byBase.values()].filter((r) => !taken.has(r.base)).sort((a, b) => b.qv - a.qv);
+      for (const r of rest.slice(0, topN - out.length)) out.push(Object.assign({}, r, { rank: null, name: r.base }));
+    }
+    uniCache = { at: Date.now(), topN, list: out };
+    return out;
+  }
+  TU.universe = universe;
+
+  async function klines(sym, tf, limit, startTime) {
+    let q = '?symbol=' + sym + '&interval=' + tf + '&limit=' + limit;
+    if (startTime) q += '&startTime=' + startTime;
+    const raw = await get('bf', BF + '/fapi/v1/klines' + q, limit >= 500 ? 150 : 60);
+    return raw.map((k) => { const v = +k[5]; return { t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v, d: 2 * +k[9] - v, qv: +k[7], tbq: +k[10] }; });
+  }
+  TU.klines = klines;
+
+  async function spotKlines(base, tf, limit) {
+    const raw = await get('bs', BS.map((h) => h + '/api/v3/klines?symbol=' + base + 'USDT&interval=' + tf + '&limit=' + limit), 60, { tries: 1 });
+    return raw.map((k) => ({ t: +k[0], c: +k[4], qv: +k[7], tbq: +k[10] }));
+  }
+
+  let fundInfo = null;
+  async function fundingIntervals() {
+    if (fundInfo && Date.now() - fundInfo.at < 60 * 60000) return fundInfo.map;
+    const j = await get('bf', BF + '/fapi/v1/fundingInfo', 50);
+    const map = new Map(j.map((x) => [x.symbol, +x.fundingIntervalHours || 8]));
+    fundInfo = { at: Date.now(), map };
+    return map;
+  }
+
+  // pacote de derivados de uma moeda
+  async function derivatives(coin) {
+    const s = coin.sym;
+    const D = BF + '/futures/data/';
+    const safe = (p) => p.then((x) => x, (e) => { return { __err: e && e.message || 'erro' }; });
+    const [pi, fi, oi, gls, tpos, tacc, tak, fk, sk] = await Promise.all([
+      safe(get('bf', BF + '/fapi/v1/premiumIndex?symbol=' + s, 40)),
+      safe(fundingIntervals()),
+      safe(get('bf', D + 'openInterestHist?symbol=' + s + '&period=1h&limit=48', 40)),
+      safe(get('bf', D + 'globalLongShortAccountRatio?symbol=' + s + '&period=1h&limit=24', 40)),
+      safe(get('bf', D + 'topLongShortPositionRatio?symbol=' + s + '&period=1h&limit=24', 40)),
+      safe(get('bf', D + 'topLongShortAccountRatio?symbol=' + s + '&period=1h&limit=24', 40)),
+      safe(get('bf', D + 'takerlongshortRatio?symbol=' + s + '&period=1h&limit=24', 40)),
+      safe(klines(s, '1h', 25)),
+      safe(spotKlines(coin.base, '1h', 25)),
+    ]);
+    const out = { at: Date.now(), errors: [] };
+    const ok = (x, name) => { if (!x || x.__err) { out.errors.push(name); return false; } return true; };
+    if (ok(pi, 'funding')) {
+      const ih = ok(fi, 'intervalo') && fi.get(s) || 8;
+      out.fundingRate = +pi.lastFundingRate; out.fundingH = ih;
+      out.fundingDay = out.fundingRate * (24 / ih) * 100;
+      out.mark = +pi.markPrice; out.index = +pi.indexPrice;
+      out.basis = out.index ? (out.mark - out.index) / out.index * 100 : null;
+    }
+    if (ok(oi, 'OI') && oi.length) {
+      const L = oi[oi.length - 1];
+      const ago = (n) => oi[Math.max(0, oi.length - 1 - n)];
+      out.oiUsd = +L.sumOpenInterestValue; out.oiCoins = +L.sumOpenInterest;
+      const pct = (a, b) => b ? (a - b) / b * 100 : null;
+      out.oiCoins4h = pct(+L.sumOpenInterest, +ago(4).sumOpenInterest);
+      out.oiCoins24h = pct(+L.sumOpenInterest, +ago(24).sumOpenInterest);
+      out.oiUsd24h = pct(+L.sumOpenInterestValue, +ago(24).sumOpenInterestValue);
+    }
+    const lastRatio = (arr, name) => ok(arr, name) && arr.length ? +arr[arr.length - 1].longShortRatio : null;
+    out.lsGlobal = lastRatio(gls, 'L/S global');
+    out.lsTopPos = lastRatio(tpos, 'L/S topo posições');
+    out.lsTopAcc = lastRatio(tacc, 'L/S topo contas');
+    if (ok(gls, 'L/S global') && gls.length) out.longPct = +gls[gls.length - 1].longAccount * 100;
+    if (ok(tak, 'taker') && tak.length) {
+      const last4 = tak.slice(-4);
+      const b = last4.reduce((a, x) => a + +x.buyVol, 0), se = last4.reduce((a, x) => a + +x.sellVol, 0);
+      out.taker4h = se ? b / se : null;
+    }
+    if (ok(fk, 'velas 1h') && fk.length) {
+      const k = fk.slice(-5, -1);
+      const q = k.reduce((a, x) => a + x.qv, 0), tb = k.reduce((a, x) => a + x.tbq, 0);
+      out.futBuyShare = q ? tb / q * 100 : null;
+      out.price4h = fk.length > 5 ? (fk[fk.length - 1].c - fk[fk.length - 5].c) / fk[fk.length - 5].c * 100 : null;
+    }
+    if (sk && !sk.__err && sk.length) {
+      const k = sk.slice(-5, -1);
+      const q = k.reduce((a, x) => a + x.qv, 0), tb = k.reduce((a, x) => a + x.tbq, 0);
+      out.spotBuyShare = q ? tb / q * 100 : null;
+      out.spotVol4h = q;
+    } else out.spotBuyShare = null;
+    if (coin.mcap && out.oiUsd) out.oiMc = out.oiUsd / coin.mcap * 100;
+    out.liq = TU.liqSummary ? TU.liqSummary(coin.sym) : null;
+    mark('derivados', out.errors.length < 4, out.errors.length ? 'falhou: ' + out.errors.join(', ') : '');
+    return out;
+  }
+  TU.derivatives = derivatives;
+
+  // ---------- liquidações em direto (só desde que a app está aberta) ----------
+  const LQ = new Map();      // sym -> Map(bucket5min -> [longUsd, shortUsd])
+  let ws = null, wsUrlIdx = 0, wsSince = null, wsCount = 0, wsRetry = 0;
+  const WS_URLS = ['wss://fstream.binance.com/market/ws/!forceOrder@arr', 'wss://fstream.binance.com/ws/!forceOrder@arr'];
+  function liqConnect() {
+    try { if (ws) ws.close(); } catch (e) { /* segue */ }
+    let opened = false;
+    try { ws = new WebSocket(WS_URLS[wsUrlIdx % WS_URLS.length]); } catch (e) { mark('liquidações', false, 'sem WebSocket'); return; }
+    ws.onopen = () => { opened = true; wsRetry = 0; if (!wsSince) wsSince = Date.now(); mark('liquidações', true, ''); };
+    ws.onmessage = (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      const list = Array.isArray(m) ? m : [m.data || m];
+      for (const x of list) {
+        const od = x && x.o; if (!od || !od.s || !/USDT$/.test(od.s)) continue;
+        const usd = (+od.ap || +od.p) * (+od.z || +od.q);
+        if (!isFinite(usd)) continue;
+        const b = Math.floor((+od.T || Date.now()) / 300000) * 300000;
+        if (!LQ.has(od.s)) LQ.set(od.s, new Map());
+        const mm = LQ.get(od.s);
+        const cell = mm.get(b) || [0, 0];
+        if (od.S === 'SELL') cell[0] += usd; else cell[1] += usd;   // SELL = long liquidado
+        mm.set(b, cell);
+        wsCount++;
+      }
+    };
+    ws.onclose = () => {
+      if (!opened) wsUrlIdx++;
+      mark('liquidações', false, 'ligação caiu — a religar');
+      setTimeout(liqConnect, Math.min(60000, 3000 * (++wsRetry)));
+    };
+    ws.onerror = () => { try { ws.close(); } catch (e) { /* segue */ } };
+  }
+  function liqPrune() {
+    const cut = Date.now() - 24 * 3600e3;
+    for (const [s, mm] of LQ) { for (const b of mm.keys()) if (b < cut) mm.delete(b); if (!mm.size) LQ.delete(s); }
+  }
+  setInterval(liqPrune, 10 * 60000);
+  TU.liqSummary = function (sym) {
+    const mm = LQ.get(sym);
+    const now = Date.now();
+    const s = { since: wsSince, l1: 0, s1: 0, l24: 0, s24: 0 };
+    if (mm) for (const [b, [lu, su]] of mm) {
+      if (now - b <= 3600e3 + 300000) { s.l1 += lu; s.s1 += su; }
+      s.l24 += lu; s.s24 += su;
+    }
+    return s;
+  };
+  TU.liqStats = () => ({ since: wsSince, events: wsCount, symbols: LQ.size });
+  TU.liqConnect = liqConnect;
+
+  // ---------- DefiLlama: TVL e receitas ----------
+  let llama = null, fees = null;
+  async function llamaLists() {
+    if (!llama || Date.now() - llama.at > 6 * 3600e3) {
+      try {
+        const j = await get('llama', 'https://api.llama.fi/protocols', 100, { timeout: 30000, tries: 2 });
+        llama = { at: Date.now(), list: j };
+        mark('defillama', true);
+      } catch (e) { mark('defillama', false, 'sem resposta'); if (!llama) return null; }
+    }
+    if (!fees || Date.now() - fees.at > 6 * 3600e3) {
+      try {
+        const j = await get('llama', 'https://api.llama.fi/overview/fees?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=true', 100, { timeout: 30000, tries: 1 });
+        fees = { at: Date.now(), list: j.protocols || [] };
+      } catch (e) { fees = { at: Date.now(), list: [] }; }
+    }
+    return llama;
+  }
+  async function fundamentals(coin) {
+    const L = await llamaLists();
+    if (!L) return { ok: false };
+    let cands = L.list.filter((p) => coin.cgId && p.gecko_id === coin.cgId);
+    if (!cands.length) cands = L.list.filter((p) => String(p.symbol || '').toUpperCase() === coin.base && p.tvl > 0);
+    if (!cands.length) return { ok: true, none: true };
+    cands.sort((a, b) => (b.tvl || 0) - (a.tvl || 0));
+    const p = cands[0];
+    const out = { ok: true, name: p.name, slug: p.slug, tvl: p.tvl, tvl7d: isFinite(p.change_7d) ? p.change_7d : null, category: p.category };
+    const fp = (fees && fees.list || []).find((f) => (f.slug && f.slug === p.slug) || f.name === p.name || (f.defillamaId && String(f.defillamaId) === String(p.id)));
+    if (fp) {
+      out.fees30d = fp.total30d;
+      out.fees1m = isFinite(fp.change_1m) ? fp.change_1m : null;
+    }
+    return out;
+  }
+  TU.fundamentals = fundamentals;
+
+  // ---------- desbloqueios (oanor, dados de emissões da DefiLlama) ----------
+  const OAN = 'https://api.oanor.com/tokenunlocks-api/v1/';
+  function slugMap() { try { return JSON.parse(localStorage.getItem('ag.slugs') || '{}'); } catch (e) { return {}; } }
+  async function unlocks(coin, key) {
+    if (!key) return { ok: false, why: 'sem chave' };
+    const H = { 'x-oanor-key': key };
+    const sm = slugMap();
+    let slug = sm[coin.base];
+    try {
+      if (slug === undefined) {
+        const q = (coin.cgId || coin.name || coin.base).toLowerCase();
+        const j = await get('oanor', OAN + 'protocols?q=' + encodeURIComponent(q.split('-')[0]) + '&limit=50', 600, { headers: H, tries: 1 });
+        const list = ((j.data || j).protocols || []).map(String);
+        const nm = String(coin.name || '').toLowerCase().replace(/\s+/g, '-');
+        slug = list.find((s) => s === coin.cgId) || list.find((s) => s === nm) || list.find((s) => s === q) || null;
+        sm[coin.base] = slug;
+        try { localStorage.setItem('ag.slugs', JSON.stringify(sm)); } catch (e) { /* segue */ }
+      }
+      if (!slug) { mark('desbloqueios', true); return { ok: true, none: true }; }
+      const j = await get('oanor', OAN + 'next?protocol=' + encodeURIComponent(slug) + '&limit=5', 600, { headers: H, tries: 1 });
+      const d = j.data || j;
+      const ev = (d.upcoming || []).map((u) => {
+        const allocs = u.allocations || [];
+        const tokens = +u.cliff_tokens || allocs.reduce((a, x) => a + (+x.tokens || 0), 0);
+        const cats = [].concat(u.categories || [], u.recipients || [], allocs.map((x) => x.category), allocs.map((x) => x.recipient)).filter(Boolean).join(' ').toLowerCase();
+        return { date: u.date, ts: (+u.timestamp || 0) * 1000, days: +u.days_until, tokens, cats };
+      }).filter((x) => isFinite(x.days));
+      mark('desbloqueios', true);
+      return { ok: true, slug, events: ev };
+    } catch (e) {
+      mark('desbloqueios', false, e.status === 401 || e.status === 403 ? 'chave recusada' : (e instanceof TypeError ? 'bloqueado pelo browser (CORS)' : e.message));
+      return { ok: false, why: e.message };
+    }
+  }
+  TU.unlocks = unlocks;
+
+  // ---------- notícias (CryptoPanic) ----------
+  async function news(coin, key) {
+    if (!key) return { ok: false, why: 'sem chave' };
+    const qs = '?auth_token=' + encodeURIComponent(key) + '&currencies=' + encodeURIComponent(coin.base) + '&kind=news&public=true';
+    const urls = ['https://cryptopanic.com/api/developer/v2/posts/' + qs, 'https://cryptopanic.com/api/v1/posts/' + qs];
+    try {
+      const j = await get('cpanic', urls, 300, { tries: 1 });
+      const items = (j.results || []).slice(0, 10).map((r) => ({
+        title: r.title, t: Date.parse(r.published_at || r.created_at) || null,
+        domain: (r.source && (r.source.domain || r.source.title)) || r.domain || '',
+        votes: r.votes || null,
+      }));
+      mark('notícias', true);
+      return { ok: true, items };
+    } catch (e) {
+      mark('notícias', false, e instanceof TypeError ? 'bloqueado pelo browser (CORS)' : e.message);
+      return { ok: false, why: e.message };
+    }
+  }
+  TU.news = news;
+
+  // ---------- Claude (Haiku 5.5) ----------
+  async function claude(key, system, user, webSearch) {
+    const body = { model: 'claude-haiku-5-5', max_tokens: 1500, system, messages: [{ role: 'user', content: user }] };
+    if (webSearch) body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }];
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 90000);
+    try {
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      clearTimeout(to);
+      const j = await r.json();
+      if (!r.ok) { const e = new Error((j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+      const text = (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n');
+      const a = text.indexOf('{'), b = text.lastIndexOf('}');
+      if (a < 0 || b < a) throw new Error('resposta sem JSON');
+      const parsed = JSON.parse(text.slice(a, b + 1));
+      mark('claude', true);
+      return { ok: true, data: parsed, searches: (j.usage && j.usage.server_tool_use && j.usage.server_tool_use.web_search_requests) || 0 };
+    } catch (e) {
+      clearTimeout(to);
+      mark('claude', false, e.status === 401 ? 'chave recusada' : e.message);
+      return { ok: false, why: e.message, status: e.status };
+    }
+  }
+  TU.claude = claude;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AGENTE — o protocolo do projeto Trader ultimate aplicado a cada sinal:
+// plano em duas ordens, travões, vetos de derivados, combustível,
+// pontuação de catalisadores (CS), tamanho e ranking.
+// Pesos de notícias e de combustível são INICIAIS: calibram-se com o registo.
+// ═══════════════════════════════════════════════════════════════════════════
+(function (root) {
+  'use strict';
+  const TU = root.TU = root.TU || {};
+  const isNum = (x) => typeof x === 'number' && isFinite(x);
+  // número vindo de JSON: null, '' e undefined NÃO são zero
+  const num = (x) => (x === null || x === undefined || x === '' || isNaN(+x)) ? null : +x;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+  // ---------- 1 · PLANO DO PROTOCOLO ----------
+  function dedupe(list, tol) {
+    const out = [];
+    for (const x of list) if (!out.some((y) => Math.abs(y.p - x.p) < tol)) out.push(x);
+    return out;
+  }
+
+  function entryCands(sig) {
+    const S = sig.snap, A = S.atr, long = sig.side === 'BUY', px = sig.price;
+    const c = [{ p: px, k: 'fecho do sinal' }];
+    const zones = long ? S.zonesBull : S.zonesBear;
+    for (const z of zones) {
+      if (long && z.top < px && px - z.top <= S.magDist) { c.push({ p: z.top, k: 'topo ' + z.kind, z }); c.push({ p: (z.top + z.bot) / 2, k: 'interior ' + z.kind, z }); }
+      if (!long && z.bot > px && z.bot - px <= S.magDist) { c.push({ p: z.bot, k: 'base ' + z.kind, z }); c.push({ p: (z.top + z.bot) / 2, k: 'interior ' + z.kind, z }); }
+    }
+    const lv = [[S.emaF, 'EMA21'], [S.emaS, 'EMA72'], [long ? S.pivBot : S.pivTop, long ? 'mínimo anterior' : 'máximo anterior'], [S.bbMid, 'média de Bollinger']];
+    for (const [p, k] of lv) if (isNum(p) && (long ? p < px : p > px) && Math.abs(p - px) <= S.magDist) c.push({ p, k });
+    const ok = c.filter((x) => long ? x.p > sig.stop + 0.3 * A && x.p <= px * 1.0000001 : x.p < sig.stop - 0.3 * A && x.p >= px * 0.9999999);
+    ok.sort((a, b) => long ? b.p - a.p : a.p - b.p);
+    return dedupe(ok, 0.1 * A);
+  }
+
+  function targetCands(sig, o1) {
+    const S = sig.snap, A = S.atr, long = sig.side === 'BUY';
+    const c = [];
+    const zones = long ? S.zonesBear : S.zonesBull;
+    for (const z of zones) {
+      if (long && z.bot > o1) c.push({ p: z.bot, k: 'base ' + z.kind });
+      if (!long && z.top < o1) c.push({ p: z.top, k: 'topo ' + z.kind });
+    }
+    const lv = [[S.emaF, 'EMA21'], [S.emaS, 'EMA72'], [long ? S.pivTop : S.pivBot, long ? 'máximo anterior' : 'mínimo anterior'],
+      [S.bbMid, 'média de Bollinger'], [long ? S.bbUp : S.bbLo, long ? 'Bollinger superior' : 'Bollinger inferior'],
+      [sig.tp, 'alvo do indicador'], [long ? S.hi20 : S.lo20, long ? 'máximo de 20 velas' : 'mínimo de 20 velas']];
+    for (const [p, k] of lv) if (isNum(p) && (long ? p > o1 + 0.2 * A : p < o1 - 0.2 * A) && Math.abs(p - o1) <= 12 * A) c.push({ p, k });
+    c.sort((a, b) => long ? a.p - b.p : b.p - a.p);
+    return dedupe(c, 0.1 * A);
+  }
+
+  // stop com o teste do íman: nenhuma zona do mesmo lado entre a entrada e o stop, nem colada a seguir a ele
+  function magnetStop(sig, deepest, sl) {
+    const S = sig.snap, A = S.atr, buf = 0.25 * A, long = sig.side === 'BUY';
+    const zones = long ? S.zonesBull : S.zonesBear;
+    let moved = null;
+    for (let it = 0; it < 4; it++) {
+      let changed = false;
+      for (const z of zones) {
+        if (long) {
+          const between = z.top < deepest && z.bot > sl;
+          const after = z.top >= sl - 0.5 * A && z.bot < sl && z.top < deepest;
+          if ((between || after) && z.bot - buf < sl) { sl = z.bot - buf; moved = z; changed = true; }
+        } else {
+          const between = z.bot > deepest && z.top < sl;
+          const after = z.bot <= sl + 0.5 * A && z.top > sl && z.bot > deepest;
+          if ((between || after) && z.top + buf > sl) { sl = z.top + buf; moved = z; changed = true; }
+        }
+      }
+      if (!changed) break;
+    }
+    return { sl, moved };
+  }
+
+  function buildPlan(sig, coin, now, cfg) {
+    const S = sig.snap, A = S.atr, long = sig.side === 'BUY', dir = long ? 1 : -1;
+    const ents = entryCands(sig);
+    if (!ents.length) ents.push({ p: sig.price, k: 'fecho do sinal' });
+    const brakes = [];
+    let chosen = null, firstTry = null;
+    // A estrutura manda no stop; o alvo é o 1.º nível real que dá 1R a partir da tranche
+    // MENOS favorável (a Ordem 1); o risco tem de ficar entre 0,3 e 3 ATR.
+    // Se chumbar, muda a ENTRADA (um nível mais fundo), nunca o stop.
+    for (let shift = 0; shift < Math.min(4, ents.length); shift++) {
+      const o1 = ents[shift];
+      const o2 = ents.slice(shift + 1).find((x) => Math.abs(x.p - o1.p) >= 0.3 * A && x.k !== 'fecho do sinal') || null;
+      const deepest = o2 ? o2.p : o1.p;
+      const mg = magnetStop(sig, deepest, sig.stop);
+      const sl = mg.sl;
+      const risk1 = (o1.p - sl) * dir;
+      if (!(risk1 > 0)) continue;
+      const tcs = targetCands(sig, o1.p);
+      const t1 = tcs.find((x) => (x.p - o1.p) * dir >= risk1) || null;
+      const r1 = t1 ? (t1.p - o1.p) * dir / risk1 : 0;
+      const o2ok = !o2 || (o2.p - sl) * dir >= 0.3 * A;
+      const plan = { o1, o2: o2ok ? o2 : null, sl, magnet: mg.moved, risk1, tcs, t1, r1, shift,
+        riskOk: risk1 >= 0.3 * A && risk1 <= 3 * A * 1.0001, tpOk: !!t1 };
+      if (!firstTry) firstTry = plan;
+      if (plan.riskOk && plan.tpOk) { chosen = plan; break; }
+    }
+    const vetoes = [];
+    if (!chosen) {
+      chosen = firstTry || { o1: ents[0], o2: null, sl: sig.stop, magnet: null, risk1: Math.abs(ents[0].p - sig.stop), tcs: [], t1: null, r1: 0, shift: 0, riskOk: false, tpOk: false };
+      if (!chosen.t1) chosen.t1 = { p: sig.tp, k: 'alvo do indicador' };
+      chosen.r1 = (chosen.t1.p - chosen.o1.p) * dir / chosen.risk1;
+      if (!chosen.riskOk) vetoes.push('risco fora de 0,3–3 ATR: o stop estrutural fica a ' + TU.fmtN(chosen.risk1 / A, 1) + ' ATR da Ordem 1 e nenhuma entrada com prova o encurta');
+      if (!chosen.tpOk) vetoes.push('travão 5: nenhum nível real dá 1R a partir da Ordem 1 (o alvo do indicador dá ' + TU.fmtN(chosen.r1, 2) + 'R)');
+    }
+    const { o1, o2, sl, risk1 } = chosen;
+    // alvos 2 e 3
+    const tcs = chosen.tcs;
+    const pickAfter = (prev, min) => tcs.find((x) => (x.p - prev.p) * dir >= min);
+    const t1 = chosen.t1;
+    const t2 = pickAfter(t1, 0.5 * risk1) || { p: Math.max(t1.p * dir + risk1, o1.p * dir + 2 * risk1) * dir, k: 'sem nível', star: true };
+    const t3 = pickAfter(t2, 0.5 * risk1) || { p: Math.max(t2.p * dir + risk1, o1.p * dir + 3 * risk1) * dir, k: 'sem nível', star: true };
+    const tps = [t1, t2, t3].map((t) => Object.assign({}, t, { R: (t.p - o1.p) * dir / risk1, pct: (t.p - o1.p) * dir / o1.p * 100 }));
+    // travão 7 — íman: o stop já foi empurrado para além de qualquer zona do mesmo lado;
+    // chumba só se isso o atirou para lá dos 3 ATR (e aí o risco já vetou)
+    const b7ok = !(chosen.magnet && !chosen.riskOk);
+
+    // travão 4 — stop executável e movimento que nenhum stop aguenta
+    let sizeMult = 1;
+    const notes = [];
+    const wick = long ? S.maxLoWick : S.maxUpWick;
+    const b4wick = risk1 < wick;
+    const b4move = Math.abs(coin.chg24 || 0) >= 40;
+    if (b4wick || b4move) { sizeMult *= 0.5; notes.push('travão 4 → tamanho a metade'); }
+
+    // estado da chamada
+    let state, dist = null;
+    const pxNow = isNum(now) ? now : sig.price;
+    if ((pxNow - sl) * dir <= 0) state = 'INVALIDADO';
+    else if ((pxNow - t1.p) * dir >= 0) state = 'ATRASADO';
+    else if ((pxNow - o1.p) * dir <= 0.15 * A) state = 'ENTRADA AGORA';
+    else { state = 'ALVO DE ENTRADA'; dist = (pxNow - o1.p) / pxNow * 100; }
+    if (state === 'INVALIDADO') vetoes.push('o preço já passou o stop');
+
+    // degrau seguinte
+    const deeper = (long ? S.zonesBull : S.zonesBear).filter((z) => long ? z.top < sl : z.bot > sl)
+      .sort((a, b) => long ? b.top - a.top : a.bot - b.bot)[0];
+    const next = deeper ? 're-forma-se em ' + TU.fmtP(long ? deeper.top : deeper.bot) + ' (' + (long ? 'topo ' : 'base ') + deeper.kind + '), ou morre' : 'morre — não há zona com prova para além do stop';
+
+    brakes.push({ n: 1, name: 'Prova de nível', ok: true, note: 'O1 ' + o1.k + (o2 ? ' · O2 ' + o2.k : '') + ' · SL além da estrutura' });
+    brakes.push({ n: 2, name: 'Vácuo', ok: null, note: 'confirmar no gráfico' });
+    brakes.push({ n: 3, name: 'Motor dominante', ok: null, note: '' });
+    brakes.push({ n: 4, name: 'Stop executável', ok: !(b4wick || b4move), note: b4move ? 'movimento de 24h ≥ 40%' : b4wick ? 'stop (' + TU.fmtN(risk1 / A, 1) + ' ATR) dentro da maior mecha de 20 velas (' + TU.fmtN(wick / A, 1) + ' ATR)' : 'fora das mechas de 20 velas' });
+    brakes.push({ n: 5, name: 'Teste de 1R', ok: chosen.r1 >= 1, note: 'TP1 ' + TU.fmtN(chosen.r1, 2) + 'R a partir da Ordem 1' + (chosen.shift ? ' (entrada mudou ' + chosen.shift + ' nível — o stop não mexe)' : '') });
+    brakes.push({ n: 6, name: 'Inversão', ok: risk1 >= A, note: risk1 >= A ? 'gatilho (stop) a ' + TU.fmtN(risk1 / A, 1) + ' ATR' : 'gatilho a menos de 1 ATR — tese frágil' });
+    brakes.push({ n: 7, name: 'Íman', ok: b7ok, note: chosen.magnet ? 'stop empurrado para além de ' + chosen.magnet.kind : 'sem zona entre a entrada e o stop' });
+
+    return { o1, o2, sl, risk1, tps, state, dist, now: pxNow, next, brakes, vetoes, sizeMult, notes, atr: A };
+  }
+
+  function size(plan, cfg, mult) {
+    const riskUsd = cfg.bank * cfg.riskPct / 100 * mult;
+    const r1 = Math.abs(plan.o1.p - plan.sl) / plan.o1.p;
+    const r2 = plan.o2 ? Math.abs(plan.o2.p - plan.sl) / plan.o2.p : 0;
+    const notional = riskUsd / (r1 + r2);
+    return {
+      riskUsd, riskPctEff: cfg.riskPct * mult, notional,
+      q1: notional / plan.o1.p, q2: plan.o2 ? notional / plan.o2.p : 0,
+      lossO1: notional * r1, lossBoth: riskUsd, r1, r2,
+    };
+  }
+
+  // ---------- 2 · COMBUSTÍVEL (derivados) ----------
+  function fuel(d, coin, dir) {
+    const comps = [], vetoes = [], flags = [];
+    const add = (k, v, note) => { if (v) comps.push({ k, v, note }); };
+    if (!d) return { score: 0, comps, vetoes, flags };
+    const p24 = coin.chg24, oi24 = d.oiCoins24h;
+    if (isNum(p24) && isNum(oi24)) {
+      if (p24 > 2 && oi24 > 3) {
+        add('OI', 10 * dir, 'subida com OI em moedas a subir (' + TU.sgn(oi24, 1) + '%) = dinheiro novo');
+        if (dir < 0) vetoes.push('short contra dinheiro novo: preço ' + TU.sgn(p24, 1) + '% e OI em moedas ' + TU.sgn(oi24, 1) + '% em 24h');
+      } else if (p24 > 2 && oi24 < -3) add('OI', -10 * dir, 'subida com OI a cair (' + TU.sgn(oi24, 1) + '%) = fecho de shorts a esgotar');
+      else if (p24 < -2 && oi24 > 3) add('OI', -10 * dir, 'queda com OI a subir (' + TU.sgn(oi24, 1) + '%) = shorts novos');
+      else if (p24 < -2 && oi24 < -3) add('OI', 5 * dir, 'queda com OI a cair (' + TU.sgn(oi24, 1) + '%) = longs a sair');
+    }
+    if (isNum(d.fundingDay)) {
+      const cost = d.fundingDay * dir;   // >0: a posição paga
+      if (cost > 1) vetoes.push('funding ' + TU.sgn(d.fundingDay, 3) + '%/dia contra a posição (> 1%/dia)');
+      else if (cost > 0.3) add('funding', -10, 'funding ' + TU.sgn(d.fundingDay, 3) + '%/dia contra');
+      else if (cost < -0.1) add('funding', 5, 'funding ' + TU.sgn(d.fundingDay, 3) + '%/dia a favor');
+    }
+    if (isNum(d.lsGlobal)) {
+      if (d.lsGlobal < 0.7) add('L/S', 10 * dir, 'retalho muito curto (L/S ' + TU.fmtN(d.lsGlobal, 2) + ') = combustível de squeeze');
+      else if (d.lsGlobal > 2.5) add('L/S', -10 * dir, 'retalho muito longo (L/S ' + TU.fmtN(d.lsGlobal, 2) + ')');
+    }
+    if (isNum(d.lsTopPos) && isNum(d.lsGlobal) && d.lsGlobal > 0) {
+      const r = d.lsTopPos / d.lsGlobal;
+      if (r > 1.2) add('topo vs retalho', 5 * dir, 'posições do topo mais longas que o retalho (' + TU.fmtN(d.lsTopPos, 2) + ' vs ' + TU.fmtN(d.lsGlobal, 2) + ')');
+      else if (r < 1 / 1.2) add('topo vs retalho', -5 * dir, 'posições do topo mais curtas que o retalho (' + TU.fmtN(d.lsTopPos, 2) + ' vs ' + TU.fmtN(d.lsGlobal, 2) + ')');
+    }
+    if (isNum(d.taker4h)) {
+      if (d.taker4h > 1.1) add('taker', 5 * dir, 'compra agressiva em futuros 4h (' + TU.fmtN(d.taker4h, 2) + ')');
+      else if (d.taker4h < 0.9) add('taker', -5 * dir, 'venda agressiva em futuros 4h (' + TU.fmtN(d.taker4h, 2) + ')');
+    }
+    if (isNum(d.spotBuyShare) && isNum(d.futBuyShare)) {
+      const g = d.spotBuyShare - d.futBuyShare;
+      if (g > 5) add('spot', 5 * dir, 'spot a comprar mais que os futuros (' + TU.fmtN(d.spotBuyShare, 0) + '% vs ' + TU.fmtN(d.futBuyShare, 0) + '%)');
+      else if (g < -5) add('spot', -5 * dir, 'spot a vender mais que os futuros (' + TU.fmtN(d.spotBuyShare, 0) + '% vs ' + TU.fmtN(d.futBuyShare, 0) + '%)');
+    }
+    if (d.liq && (d.liq.l1 + d.liq.s1) > 100000) {
+      if (d.liq.s1 > 3 * d.liq.l1) add('liquidações', dir > 0 ? 5 : -10, 'shorts a ser liquidados na última hora (' + TU.usd(d.liq.s1) + ') = squeeze em curso');
+      else if (d.liq.l1 > 3 * d.liq.s1) add('liquidações', dir < 0 ? 5 : -10, 'longs a ser liquidados na última hora (' + TU.usd(d.liq.l1) + ')');
+    }
+    if (isNum(d.oiMc) && d.oiMc > 200) flags.push('OI/cap ' + TU.fmtN(d.oiMc, 0) + '% (> 200%): stop para a entrada a +1R');
+    const score = clamp(comps.reduce((a, x) => a + x.v, 0), -40, 40);
+    return { score, comps, vetoes, flags };
+  }
+
+  // ---------- 3 · CATALISADORES: qualificação + quantificação ----------
+  const CAT_W = { hack: -30, deslistagem: -40, regulador: -20, venda_insiders: -15, listagem_top: 25, etf_institucional: 15,
+    parceria: 10, mainnet: 10, recompra_queima: 10, opiniao: 0, outro: 5 };
+  const CAT_PT = { hack: 'hack/exploit', deslistagem: 'deslistagem', regulador: 'regulador/processo', venda_insiders: 'venda equipa/fundos',
+    listagem_top: 'listagem em exchange top', etf_institucional: 'ETF/institucional', parceria: 'parceria/integração', mainnet: 'mainnet/upgrade',
+    recompra_queima: 'recompra/queima', opiniao: 'opinião', outro: 'outro' };
+  TU.CAT_PT = CAT_PT;
+  const T2 = /coindesk|theblock|decrypt|cointelegraph|bloomberg|reuters|blockworks|dlnews|wsj|ft\.com|cnbc|forbes|fortune/i;
+  const T1 = /binance\.com|coinbase\.com|upbit|kraken\.com|okx\.com|bybit\.com|medium\.com\/@?official|blog\./i;
+
+  function keywordClass(title) {
+    const t = String(title || '');
+    const rules = [
+      ['hack', /hack|exploit|drain|stolen|breach|attack/i],
+      ['deslistagem', /delist|to remove .* trading|cease trading/i],
+      ['regulador', /\bSEC\b|lawsuit|\bsue[ds]?\b|regulat|\bban(s|ned)?\b|\bfine[ds]?\b|CFTC|\bDOJ\b|probe|investigat|charged/i],
+      ['venda_insiders', /unlock|vesting|team (sell|dump)|insider|whale (sell|dump)|treasury sell|dumps?/i],
+      ['listagem_top', /(binance|coinbase|upbit|bithumb|okx|robinhood|kraken) (will )?(list|add)|list(s|ing|ed)? on (binance|coinbase|upbit|bithumb|okx|robinhood|kraken)/i],
+      ['etf_institucional', /\bETF\b|blackrock|fidelity|grayscale|vaneck|institution|treasury (adds|buys)/i],
+      ['parceria', /partner|integrat|collaborat|teams up/i],
+      ['mainnet', /mainnet|upgrade|hard ?fork|launch(es|ed)? v\d|network launch/i],
+      ['recompra_queima', /buy ?back|burn/i],
+      ['opiniao', /price|prediction|analysis|analyst|could|outlook|forecast|technical/i],
+    ];
+    for (const [k, re] of rules) if (re.test(t)) return k;
+    return 'outro';
+  }
+
+  function classifyLocal(items) {
+    return items.map((n) => {
+      const cat = keywordClass(n.title);
+      return { titulo: n.title, categoria: cat, direcao: Math.sign(CAT_W[cat] || 0), fonte_tier: T1.test(n.domain) ? 1 : T2.test(n.domain) ? 2 : 3,
+        novo: true, horas: n.t ? (Date.now() - n.t) / 3600e3 : 24, confianca: 0.4, fonte: n.domain, votes: n.votes };
+    });
+  }
+
+  function newsScore(list, dir, priceMove) {
+    let sum = 0;
+    const rows = [];
+    const seen = new Set();
+    for (const n of list || []) {
+      const cat = CAT_W[n.categoria] !== undefined ? n.categoria : 'outro';
+      let w = CAT_W[cat];
+      const h = num(n.horas) !== null ? num(n.horas) : 24;
+      if (cat === 'mainnet') w = h >= 0 && h <= 48 ? -5 : h < 0 ? 10 : 0;
+      if (cat === 'outro') w = 5 * (Math.sign(+n.direcao) || 0);
+      const tier = { 1: 1, 2: 0.7, 3: 0.3 }[+n.fonte_tier] || 0.3;
+      const key = String(n.titulo || '').toLowerCase().slice(0, 40);
+      const novo = n.novo !== false && !seen.has(key);
+      seen.add(key);
+      const decay = h >= 0 ? Math.pow(0.5, h / 6) : 1;
+      let priced = 1, pricedNote = '';
+      if (h > 0 && priceMove) {
+        const mv = priceMove(h);   // movimento desde a notícia, em ATR, sinal do preço
+        if (isNum(mv) && Math.sign(w) !== 0 && mv * Math.sign(w) > 2) { priced = 0.5; pricedNote = 'já no preço (sell the news)'; }
+      }
+      let vote = 0;
+      const vv = n.votes;
+      if (vv && (isNum(+vv.positive) || isNum(+vv.negative))) vote = 5 * ((+vv.positive || 0) - (+vv.negative || 0)) / ((+vv.positive || 0) + (+vv.negative || 0) + 2);
+      const val = w * tier * (novo ? 1 : 0.3) * decay * priced + vote;
+      sum += val;
+      rows.push({ title: n.titulo, cat, catPt: CAT_PT[cat], tier: +n.fonte_tier || 3, h, val: val * dir, src: n.fonte || '', priced: pricedNote, novo });
+    }
+    rows.sort((a, b) => Math.abs(b.val) - Math.abs(a.val));
+    return { score: clamp(sum, -40, 40) * dir, rows };
+  }
+
+  function unlockScore(ev, coin, dir) {
+    if (!ev) return null;
+    const unitPx = coin.price / (coin.mult || 1);
+    const pct = isNum(ev.pct) ? ev.pct : (coin.circ && ev.tokens ? ev.tokens / coin.circ * 100 : null);
+    if (!isNum(pct)) return null;
+    let s = pct < 0.5 ? 0 : pct < 2 ? -10 : pct < 5 ? -20 : -30;
+    const usd = ev.tokens ? ev.tokens * unitPx : (coin.mcap ? coin.mcap * pct / 100 : null);
+    if (isNum(usd) && coin.qv && usd > coin.qv) s -= 10;
+    const cats = String(ev.cats || ev.recip || '');
+    const recip = /insider|team|founder|core|contributor|advisor|employee|equipa/.test(cats) ? 'equipa'
+      : /investor|private|seed|series|strategic|presale|backer|investidor/.test(cats) ? 'investidores'
+      : /ecosystem|community|treasury|foundation|airdrop|reward|incentive|staking|liquidity|public|ecossistema/.test(cats) ? 'ecossistema' : 'desconhecido';
+    const rm = { equipa: 1.5, investidores: 1, ecossistema: 0, desconhecido: 1 }[recip];
+    const d = ev.days;
+    const tm = d > 30 ? 0 : d >= 8 ? 0.5 : d >= 0 ? 1 : d >= -14 ? 0.5 : 0;
+    const val = s * rm * tm * dir;
+    const big7 = d >= 0 && d <= 7 && (pct >= 2 || (isNum(usd) && coin.qv && usd > coin.qv)) && recip !== 'ecossistema';
+    return { val, pct, usd, recip, days: d, big7, note: TU.fmtN(pct, 2) + '% do circulante' + (isNum(usd) ? ' (' + TU.usd(usd) + ')' : '') + ' · ' + recip + ' · ' + (d >= 0 ? 'daqui a ' + Math.round(d) + ' dias' : 'há ' + Math.round(-d) + ' dias') };
+  }
+
+  function catalystScore(cat, coin, dir, priceMove) {
+    const comps = [], flags = [], vetoes = [];
+    let sizeMult = 1;
+    // deslistagem marcada na Binance
+    if (coin.delivery) {
+      const days = (coin.delivery - Date.now()) / 86400e3;
+      if (dir > 0) { vetoes.push('deslistagem marcada na Binance (' + TU.fmtDate(coin.delivery) + ')'); comps.push({ k: 'deslistagem', v: -100, note: 'perpétuo sai a ' + TU.fmtDate(coin.delivery) }); }
+      else flags.push('deslistagem a ' + TU.fmtDate(coin.delivery) + ' (' + Math.round(days) + ' dias): liquidez a secar');
+    }
+    // notícias
+    let nw = { score: 0, rows: [] };
+    const list = cat.cls && cat.cls.ok && Array.isArray(cat.cls.data.noticias) ? cat.cls.data.noticias
+      : cat.nw && cat.nw.ok ? classifyLocal(cat.nw.items) : [];
+    if (list.length) { nw = newsScore(list, dir, priceMove); if (Math.round(nw.score)) comps.push({ k: 'notícias', v: nw.score, note: nw.rows[0] ? nw.rows[0].catPt + ': ' + nw.rows[0].title : '' }); }
+    // desbloqueios
+    let ev = null;
+    if (cat.unl && cat.unl.ok && cat.unl.events && cat.unl.events.length) {
+      const e = cat.unl.events.filter((x) => x.days >= -14 && x.days <= 30).sort((a, b) => a.days - b.days)[0];
+      if (e) ev = { days: e.days, tokens: e.tokens, cats: e.cats };
+    }
+    const cu = cat.cls && cat.cls.ok && cat.cls.data.desbloqueio;
+    if (!ev && cu && num(cu.dias) !== null && num(cu.pct_circulante) !== null) ev = { days: num(cu.dias), pct: num(cu.pct_circulante), recip: cu.destinatario };
+    const us = unlockScore(ev, coin, dir);
+    if (us) {
+      if (Math.round(us.val)) comps.push({ k: 'desbloqueio', v: us.val, note: us.note });
+      if (us.big7) { sizeMult *= 0.5; flags.push('desbloqueio grande nos próximos 7 dias → tamanho a metade'); }
+    }
+    // fundamentais
+    const f = cat.fund;
+    if (f && f.ok && !f.none) {
+      if (isNum(f.tvl7d) && isNum(coin.chg7d)) {
+        const dv = coin.chg7d - f.tvl7d;
+        if (dv > 30) comps.push({ k: 'TVL', v: -10 * dir, note: 'preço ' + TU.sgn(coin.chg7d, 0) + '% vs TVL ' + TU.sgn(f.tvl7d, 0) + '% (7d)' });
+        else if (dv < -30) comps.push({ k: 'TVL', v: 10 * dir, note: 'preço ' + TU.sgn(coin.chg7d, 0) + '% vs TVL ' + TU.sgn(f.tvl7d, 0) + '% (7d)' });
+      }
+      if (isNum(f.fees1m)) {
+        if (f.fees1m > 20) comps.push({ k: 'receitas', v: 5 * dir, note: 'receitas 30d ' + TU.sgn(f.fees1m, 0) + '%' });
+        else if (f.fees1m < -20) comps.push({ k: 'receitas', v: -5 * dir, note: 'receitas 30d ' + TU.sgn(f.fees1m, 0) + '%' });
+      }
+    }
+    // evento datado
+    const evt = cat.cls && cat.cls.ok && cat.cls.data.evento;
+    const evd = evt ? num(evt.dias) : null;
+    if (evd !== null && evd >= 0 && evd <= 3) { sizeMult *= 0.5; flags.push('evento datado ' + (Math.round(evd) === 0 ? 'hoje' : 'em ' + Math.round(evd) + ' dias') + (evt.descricao ? ' (' + evt.descricao + ')' : '') + ' → tamanho a metade'); }
+
+    // qualidade dos dados
+    const have = {
+      deslistagem: true,
+      fundamentais: !!(f && f.ok),
+      desbloqueios: !!(cat.unl && cat.unl.ok) || !!(cat.cls && cat.cls.ok && cat.cls.search),
+      notícias: !!(cat.nw && cat.nw.ok) || !!(cat.cls && cat.cls.ok && cat.cls.search),
+    };
+    const missing = Object.keys(have).filter((k) => !have[k]);
+    const quality = missing.length === 0 ? 'A' : missing.length === 1 ? 'B' : 'C';
+    const score = clamp(comps.reduce((a, x) => a + x.v, 0), -100, 100);
+    let band = score <= -50 ? 'veto' : score <= -20 ? 'metade' : score >= 20 ? 'bónus' : 'neutro';
+    if (band === 'veto' && quality === 'C' && !vetoes.length) band = 'metade';
+    if (band === 'veto' && !vetoes.length) vetoes.push('catalisadores CS ' + Math.round(score) + ' (≤ −50)');
+    if (band === 'metade') sizeMult *= 0.5;
+    comps.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+    const motor = (cat.cls && cat.cls.ok && cat.cls.data.motor) || (comps[0] ? comps[0].k + ': ' + comps[0].note : '');
+    return { score, band, quality, missing, comps, news: nw.rows.slice(0, 5), flags, vetoes, sizeMult, motor, unlock: us };
+  }
+
+  // recolha assíncrona dos catalisadores, com cache de 6 h por moeda
+  const catCache = new Map();
+  async function gatherCatalysts(coin, side, cfg, opt) {
+    opt = opt || {};
+    const key = coin.base;
+    const c0 = catCache.get(key);
+    if (c0 && !opt.force && Date.now() - c0.at < 6 * 3600e3 && (!opt.webSearch || c0.cls && c0.cls.search)) return c0;
+    const [fund, unl, nw] = await Promise.all([
+      TU.fundamentals(coin).catch(() => ({ ok: false })),
+      TU.unlocks(coin, cfg.keys.oanor),
+      TU.news(coin, cfg.keys.cpanic),
+    ]);
+    let cls = null;
+    if (cfg.keys.claude) {
+      const search = !!opt.webSearch;
+      const items = nw.ok ? nw.items : [];
+      if (items.length || search) {
+        const sys = 'És um analista de catalisadores de cripto para um trader de futuros. Respondes SÓ com um objeto JSON válido, sem texto antes nem depois.';
+        const heads = items.map((n, i) => (i + 1) + '. [' + (n.t ? Math.round((Date.now() - n.t) / 3600e3) + 'h' : '?') + '] ' + n.title + ' — ' + (n.domain || '?')).join('\n');
+        const user = 'Moeda: ' + (coin.name || coin.base) + ' (' + coin.base + '). Sinal: ' + (side === 'BUY' ? 'LONG' : 'SHORT') +
+          '. Preço 24h ' + TU.sgn(coin.chg24, 1) + '%' + (isNum(coin.chg7d) ? ', 7d ' + TU.sgn(coin.chg7d, 1) + '%' : '') + '. Hoje: ' + new Date().toISOString().slice(0, 10) + '.\n' +
+          (heads ? 'Manchetes recentes:\n' + heads + '\n' : '') +
+          (search ? 'Pesquisa na web: notícias dos últimos 7 dias sobre esta moeda, desbloqueios de tokens nos próximos 30 dias e eventos datados nos próximos 14 dias (listagens, deslistagens, upgrades, votações).\n' : '') +
+          'Classifica cada notícia relevante para ESTA moeda (máx. 8). Devolve exatamente este JSON:\n' +
+          '{"noticias":[{"titulo":"","categoria":"hack|deslistagem|regulador|venda_insiders|listagem_top|etf_institucional|parceria|mainnet|recompra_queima|opiniao|outro","direcao":-1,"fonte_tier":2,"novo":true,"horas":5,"confianca":0.8,"fonte":"dominio"}],' +
+          '"desbloqueio":{"dias":null,"pct_circulante":null,"destinatario":"equipa|investidores|ecossistema|desconhecido"},"evento":{"dias":null,"descricao":""},"motor":"uma frase com o facto que mais manda no preço nos próximos dias"}\n' +
+          'Regras: fonte_tier 1 = anúncio oficial do projeto ou da exchange; 2 = media cripto principal (CoinDesk, The Block, Decrypt, Cointelegraph, Bloomberg, Reuters); 3 = agregadores, blogs, X. ' +
+          'horas = horas desde a publicação (negativo se for um evento futuro). novo=false se repete um facto já listado. opiniao = análise ou previsão de preço. ' +
+          'direcao = efeito provável no preço (+1 sobe, −1 desce, 0 neutro). Usa null quando não souberes. Não inventes números.';
+        const r = await TU.claude(cfg.keys.claude, sys, user, search);
+        cls = r.ok ? { ok: true, data: r.data, search, searches: r.searches } : { ok: false, why: r.why };
+      }
+    }
+    const out = { at: Date.now(), fund, unl, nw, cls };
+    catCache.set(key, out);
+    return out;
+  }
+
+  // ---------- 4 · AVALIAÇÃO COMPLETA ----------
+  function evaluate(sig, coin, deriv, cat, now, cfg, priceMove) {
+    const dir = sig.side === 'BUY' ? 1 : -1;
+    const plan = buildPlan(sig, coin, now, cfg);
+    const fu = fuel(deriv, coin, dir);
+    const cs = cat ? catalystScore(cat, coin, dir, priceMove) : { score: 0, band: 'neutro', quality: 'C', missing: ['tudo'], comps: [], news: [], flags: [], vetoes: [], sizeMult: 1, motor: '' };
+    const vetoes = [].concat(plan.vetoes, fu.vetoes, cs.vetoes);
+    const flags = [].concat(plan.notes, fu.flags, cs.flags);
+    let mult = plan.sizeMult * cs.sizeMult;
+    mult = Math.max(0.25, mult);
+    const sz = size(plan, cfg, mult);
+    plan.brakes[2].note = cs.motor || (fu.comps[0] ? fu.comps[0].note : 'sem motor identificado');
+    const vetoed = vetoes.length > 0;
+    let rank = 50 + (sig.star ? 15 : 0) + clamp(plan.tps[0].R, 0, 3) * 8 + fu.score + cs.score * 0.5
+      + (plan.state === 'ENTRADA AGORA' ? 5 : 0) - (cs.quality === 'C' ? 5 : 0) - (plan.state === 'ATRASADO' ? 60 : 0) - (sig.barsAgo || 0) * 3;
+    if (vetoed) rank = -999;
+    return { plan, size: sz, fuel: fu, cs, vetoes, flags, vetoed, rank: Math.round(rank), mult };
+  }
+
+  // ---------- 5 · TEXTO PARA COLAR NO PROJETO ----------
+  function pack(item) {
+    const { sig, coin, ev, deriv, tf } = item;
+    const p = ev.plan, z = ev.size, L = [];
+    const long = sig.side === 'BUY';
+    L.push('📍 ' + coin.base + ' · ' + (long ? 'LONG' : 'SHORT') + ' · ' + (long ? 'SUPER BUY' + (sig.star ? ' ★' : '') : 'SUPER SELL') + ' (' + sig.engine + (sig.star ? ', ★ ' + sig.starKind : '') + ') · ' + tf.toUpperCase() + ' · sinal ' + TU.fmtT(sig.t) + ' UTC · q' + sig.qual + ' · v14.6-R');
+    L.push('Estado: ' + p.state + (p.dist != null ? ' — preço ' + TU.fmtP(p.now) + ' (' + TU.fmtN(Math.abs(p.dist), 2) + '% ' + (long ? 'acima' : 'abaixo') + ' da Ordem 1)' : ' — preço ' + TU.fmtP(p.now)));
+    L.push('Ordem 1 ' + TU.fmtP(p.o1.p) + ' · ' + TU.fmtN(z.notional, 0) + ' USD · ' + TU.qty(z.q1) + ' (' + p.o1.k + ')');
+    if (p.o2) L.push('Ordem 2 ' + TU.fmtP(p.o2.p) + ' · ' + TU.fmtN(z.notional, 0) + ' USD · ' + TU.qty(z.q2) + ' (' + p.o2.k + ')');
+    L.push('STOP ' + TU.fmtP(p.sl) + ' — uma só ordem para tudo o que estiver preenchido');
+    L.push('SAÍDAS 1/3: ' + p.tps.map((t) => TU.fmtP(t.p) + ' (' + TU.fmtN(t.R, 2) + 'R, ' + t.k + ')').join(' · '));
+    L.push('Risco: só O1 ' + TU.fmtN(z.lossO1, 0) + ' USD (' + TU.fmtN(z.lossO1 / item.cfg.bank * 100, 2) + '%)' + (p.o2 ? ' · ambas ' + TU.fmtN(z.lossBoth, 0) + ' USD (' + TU.fmtN(z.riskPctEff, 2) + '%)' : ''));
+    L.push('Stop tocado: ' + p.next);
+    L.push('Vetos: ' + (ev.vetoes.length ? ev.vetoes.join(' | ') : 'nenhum'));
+    if (ev.flags.length) L.push('Avisos: ' + ev.flags.join(' | '));
+    L.push('Travões: ' + p.brakes.map((b) => b.n + (b.ok === true ? '✓' : b.ok === false ? '✗' : '?') + ' ' + b.name + (b.note ? ' (' + b.note + ')' : '')).join(' · '));
+    L.push('');
+    L.push('DERIVADOS (Binance) · ' + TU.fmtT(deriv && deriv.at || Date.now()) + ' UTC');
+    if (deriv) {
+      L.push('Preço 24h ' + TU.sgn(coin.chg24, 1) + '% · 4h ' + TU.sgn(deriv.price4h, 1) + '% · 7d ' + TU.sgn(coin.chg7d, 1) + '%');
+      L.push('OI ' + TU.usd(deriv.oiUsd) + ' · OI em moedas 4h ' + TU.sgn(deriv.oiCoins4h, 1) + '% · 24h ' + TU.sgn(deriv.oiCoins24h, 1) + '% · OI/cap ' + TU.fmtN(deriv.oiMc, 0) + '%');
+      L.push('Funding ' + TU.sgn((deriv.fundingRate || 0) * 100, 4) + '% a cada ' + deriv.fundingH + 'h = ' + TU.sgn(deriv.fundingDay, 3) + '%/dia · base perp/índice ' + TU.sgn(deriv.basis, 2) + '%');
+      L.push('L/S contas ' + TU.fmtN(deriv.lsGlobal, 2) + ' (' + TU.fmtN(deriv.longPct, 0) + '% longos) · topo contas ' + TU.fmtN(deriv.lsTopAcc, 2) + ' · topo posições ' + TU.fmtN(deriv.lsTopPos, 2));
+      L.push('Taker futuros 4h ' + TU.fmtN(deriv.taker4h, 2) + ' · compra agressiva spot ' + TU.fmtN(deriv.spotBuyShare, 0) + '% vs futuros ' + TU.fmtN(deriv.futBuyShare, 0) + '%');
+      if (deriv.liq && deriv.liq.since) L.push('Liquidações (desde ' + TU.fmtT(deriv.liq.since) + ' UTC, Binance, só a maior por segundo): 1h longos ' + TU.usd(deriv.liq.l1) + ' / shorts ' + TU.usd(deriv.liq.s1) + ' · total longos ' + TU.usd(deriv.liq.l24) + ' / shorts ' + TU.usd(deriv.liq.s24));
+    }
+    L.push('Combustível ' + TU.sgn(ev.fuel.score, 0) + ': ' + (ev.fuel.comps.map((c) => c.note + ' (' + TU.sgn(c.v, 0) + ')').join('; ') || 'neutro'));
+    L.push('');
+    L.push('CATALISADORES · CS ' + TU.sgn(ev.cs.score, 0) + ' (' + ev.cs.band + ', qualidade ' + ev.cs.quality + (ev.cs.missing.length ? ', falta: ' + ev.cs.missing.join(', ') : '') + ')');
+    for (const c of ev.cs.comps.slice(0, 5)) L.push('· ' + c.k + ' ' + TU.sgn(c.v, 0) + ' — ' + c.note);
+    for (const n of ev.cs.news.slice(0, 5)) L.push('· notícia [' + n.catPt + ', T' + n.tier + ', ' + Math.round(n.h) + 'h] ' + n.title + (n.src ? ' — ' + n.src : '') + ' (' + TU.sgn(n.val, 1) + ')' + (n.priced ? ' ' + n.priced : ''));
+    if (ev.cs.motor) L.push('Motor dominante: ' + ev.cs.motor);
+    if (item.warnings && item.warnings.length) L.push('Avisos do indicador: ' + item.warnings.map((w) => w.kind + ' ' + TU.fmtT(w.t)).join(', '));
+    L.push('');
+    L.push('Pedido: revê esta chamada com o protocolo do projeto (travões 2 e 3, vácuo e motor dominante) e diz se a manténs.');
+    return L.join('\n');
+  }
+
+  TU.agent = { buildPlan, size, fuel, catalystScore, gatherCatalysts, evaluate, pack, classifyLocal, newsScore, unlockScore };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+// ═══════════════════════════════════════════════════════════════════════════
+// REGISTO — cada chamada fica guardada (também as vetadas, como hipótese) e é
+// seguida vela a vela: preenchimento das duas ordens, stop, saídas 1/3, R final.
+// Na mesma vela, stop e alvo contam como stop. É daqui que sai a calibração.
+// ═══════════════════════════════════════════════════════════════════════════
+(function (root) {
+  'use strict';
+  const TU = root.TU = root.TU || {};
+  const KEY = 'ag.log', MAX = 1500, FILL_BARS = 20, MAX_BARS = 150;
+
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+  function save(list) {
+    if (list.length > MAX) {
+      const done = list.filter((e) => e.track && e.track.final);
+      const cut = list.length - MAX;
+      const drop = new Set(done.slice(0, cut).map((e) => e.id));
+      list = list.filter((e) => !drop.has(e.id));
+    }
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* cheio: segue */ }
+    return list;
+  }
+  let LOG = load();
+  TU.logAll = () => LOG;
+
+  function add(item) {
+    const { sig, coin, ev, tf, tfMs } = item;
+    const id = coin.sym + '|' + tf + '|' + sig.side + '|' + sig.t;
+    const ex = LOG.find((e) => e.id === id);
+    const p = ev.plan, z = ev.size;
+    const comps = (list) => { const o = {}; for (const c of list) o[c.k] = Math.round((o[c.k] || 0) + c.v); return o; };
+    const row = {
+      id, sym: coin.sym, base: coin.base, tf, tfMs, side: sig.side, star: !!sig.star, engine: sig.engine, qual: sig.qual, t: sig.t,
+      loggedAt: ex ? ex.loggedAt : Date.now(),
+      o1: p.o1.p, o1k: p.o1.k, o2: p.o2 ? p.o2.p : null, o2k: p.o2 ? p.o2.k : null, sl: p.sl, tps: p.tps.map((t) => t.p), tpR: p.tps.map((t) => t.R),
+      q1: z.q1, q2: z.q2, riskUsd: z.riskUsd, mult: ev.mult, state0: ex ? ex.state0 : p.state,
+      vetoed: ev.vetoed, vetoes: ev.vetoes, cs: Math.round(ev.cs.score), csBand: ev.cs.band, quality: ev.cs.quality, csComps: comps(ev.cs.comps),
+      fuel: Math.round(ev.fuel.score), fuelComps: comps(ev.fuel.comps), rank: ev.rank,
+      be: ev.fuel.flags.some((f) => /OI\/cap/.test(f)),
+      track: ex ? ex.track : { status: p.state === 'INVALIDADO' ? 'invalidada' : 'aguarda', final: p.state === 'INVALIDADO' },
+    };
+    // o plano congela quando a primeira ordem preenche: até lá pode ser refeito
+    // (ex.: os catalisadores chegaram depois); a partir daí conta o que foi proposto
+    if (ex) {
+      if (ex.track.status === 'aguarda' && !ex.track.f1 && !ex.track.f2) {
+        Object.assign(ex, row, { loggedAt: ex.loggedAt, state0: ex.state0, track: row.track.status === 'invalidada' ? row.track : ex.track });
+      }
+    } else LOG.push(row);
+    LOG = save(LOG);
+    return ex || row;
+  }
+  TU.logAdd = add;
+
+  function simulate(e, bars, now) {
+    const dir = e.side === 'BUY' ? 1 : -1;
+    const risk1 = Math.abs(e.o1 - e.sl);
+    const tr = { status: 'aguarda', final: false, f1: null, f2: null, exits: [], mfe: 0, mae: 0 };
+    let filled = 0, cost = 0, open = 0, realized = 0, sl = e.sl, tpIdx = 0, beDone = false, lastC = null;
+    const hitBelow = (b, p) => b.l <= p, hitAbove = (b, p) => b.h >= p;
+    const touchEntry = (b, p) => dir > 0 ? hitBelow(b, p) : hitAbove(b, p);
+    const touchStop = (b) => dir > 0 ? hitBelow(b, sl) : hitAbove(b, sl);
+    const touchTp = (b, p) => dir > 0 ? hitAbove(b, p) : hitBelow(b, p);
+    let idx = 0;
+    for (const b of bars) {
+      if (b.t <= e.t) continue;
+      if (b.t + e.tfMs > now) break;          // só velas fechadas
+      idx++;
+      lastC = b.c;
+      let filledNow = false;
+      if (!tr.f1 && idx <= FILL_BARS && touchEntry(b, e.o1)) { tr.f1 = b.t; filled += e.q1; open += e.q1; cost += e.q1 * e.o1; filledNow = true; }
+      if (e.o2 && !tr.f2 && idx <= FILL_BARS && touchEntry(b, e.o2)) { tr.f2 = b.t; filled += e.q2; open += e.q2; cost += e.q2 * e.o2; filledNow = true; }
+      if (!filled) {
+        if (touchTp(b, e.tps[0])) { tr.status = 'não preenchida'; tr.reason = 'fugiu sem tocar na Ordem 1'; tr.final = true; break; }
+        if (idx >= FILL_BARS) { tr.status = 'não preenchida'; tr.reason = 'expirou (' + FILL_BARS + ' velas)'; tr.final = true; break; }
+        continue;
+      }
+      const avg = cost / filled;
+      const fav = (dir > 0 ? b.h - e.o1 : e.o1 - b.l) / risk1, adv = (dir > 0 ? e.o1 - b.l : b.h - e.o1) / risk1;
+      tr.mfe = Math.max(tr.mfe, fav); tr.mae = Math.max(tr.mae, adv);
+      if (touchStop(b)) {
+        realized += (sl - avg) * dir * open; tr.exits.push({ t: b.t, p: sl, q: open, k: beDone ? 'stop à entrada' : 'stop' });
+        open = 0; tr.status = 'fechada'; tr.reason = beDone ? 'stop à entrada' : 'stop'; tr.final = true; break;
+      }
+      if (!filledNow) {
+        while (tpIdx < 3 && touchTp(b, e.tps[tpIdx])) {
+          const q = tpIdx === 2 ? open : Math.min(open, filled / 3);
+          realized += (e.tps[tpIdx] - avg) * dir * q; open -= q;
+          tr.exits.push({ t: b.t, p: e.tps[tpIdx], q, k: 'TP' + (tpIdx + 1) });
+          tpIdx++;
+        }
+        if (open <= filled * 1e-9) { tr.status = 'fechada'; tr.reason = 'TP' + tpIdx; tr.final = true; break; }
+      }
+      if (e.be && !beDone && fav >= 1) { sl = avg; beDone = true; }
+      if (idx >= MAX_BARS) {
+        realized += (b.c - avg) * dir * open; tr.exits.push({ t: b.t, p: b.c, q: open, k: 'tempo' });
+        open = 0; tr.status = 'fechada'; tr.reason = 'tempo (' + MAX_BARS + ' velas)'; tr.final = true; break;
+      }
+      tr.status = 'aberta';
+    }
+    let unreal = 0;
+    if (open > 0 && filled && lastC != null) unreal = (lastC - cost / filled) * dir * open;
+    tr.usd = realized + unreal;
+    tr.R = e.riskUsd ? tr.usd / e.riskUsd : 0;
+    tr.tp = tpIdx;
+    tr.checkedAt = now;
+    return tr;
+  }
+  TU.simulate = simulate;
+
+  let tracking = false;
+  async function trackAll(onProgress) {
+    if (tracking) return;
+    tracking = true;
+    try {
+      const now = Date.now();
+      const open = LOG.filter((e) => !e.track.final && now - e.t > e.tfMs);
+      for (const e of open) {
+        const need = Math.min(499, Math.ceil((now - e.t) / e.tfMs) + 2);
+        try {
+          const bars = await TU.klines(e.sym, e.tf, need, e.t);
+          e.track = simulate(e, bars, now);
+        } catch (err) { /* tenta na próxima volta */ }
+        if (onProgress) onProgress();
+      }
+      LOG = save(LOG);
+    } finally { tracking = false; }
+  }
+  TU.trackAll = trackAll;
+
+  TU.logClear = () => { LOG = []; save(LOG); };
+
+  // ---------- calibração ----------
+  function stats(rows) {
+    const n = rows.length;
+    if (!n) return { n: 0 };
+    const Rs = rows.map((e) => e.track.R || 0);
+    const sum = Rs.reduce((a, x) => a + x, 0);
+    return { n, mean: sum / n, win: Rs.filter((x) => x > 0).length / n * 100, sum };
+  }
+  function calibration() {
+    const all = LOG.filter((e) => e.track && e.track.status === 'fechada');
+    const pend = LOG.filter((e) => e.track && (e.track.status === 'aguarda' || e.track.status === 'aberta'));
+    const nofill = LOG.filter((e) => e.track && e.track.status === 'não preenchida');
+    const ok = all.filter((e) => !e.vetoed), vet = all.filter((e) => e.vetoed);
+    const by = (rows, f, order) => {
+      const m = new Map();
+      for (const e of rows) { const k = f(e); if (!m.has(k)) m.set(k, []); m.get(k).push(e); }
+      const keys = order ? order.filter((k) => m.has(k)) : [...m.keys()];
+      return keys.map((k) => Object.assign({ k }, stats(m.get(k))));
+    };
+    const type = (e) => e.side === 'SELL' ? 'SUPER SELL' : e.star ? 'SUPER BUY ★' : 'SUPER BUY';
+    const csB = (e) => e.cs <= -50 ? '≤ −50' : e.cs <= -20 ? '−50 a −20' : e.cs < 20 ? '−20 a +20' : '≥ +20';
+    const fuB = (e) => e.fuel < -10 ? '< −10' : e.fuel <= 10 ? '−10 a +10' : '> +10';
+    const keys = new Set();
+    for (const e of ok) { Object.keys(e.csComps || {}).forEach((k) => keys.add('CS · ' + k)); Object.keys(e.fuelComps || {}).forEach((k) => keys.add('comb. · ' + k)); }
+    const comp = [...keys].map((k) => {
+      const [src, name] = k.split(' · ');
+      const val = (e) => ((src === 'CS' ? e.csComps : e.fuelComps) || {})[name] || 0;
+      const pos = ok.filter((e) => val(e) >= 5), neg = ok.filter((e) => val(e) <= -5), zero = ok.filter((e) => Math.abs(val(e)) < 5);
+      return { k, pos: stats(pos), neg: stats(neg), zero: stats(zero) };
+    });
+    return {
+      totals: { closed: all.length, pend: pend.length, nofill: nofill.length, fillRate: (all.length + nofill.length) ? all.length / (all.length + nofill.length) * 100 : null },
+      approved: stats(ok), vetoed: stats(vet),
+      byType: by(ok, type, ['SUPER BUY ★', 'SUPER BUY', 'SUPER SELL']),
+      byCS: by(ok, csB, ['≤ −50', '−50 a −20', '−20 a +20', '≥ +20']),
+      byFuel: by(ok, fuB, ['< −10', '−10 a +10', '> +10']),
+      byTF: by(ok, (e) => e.tf.toUpperCase(), ['1H', '4H', '1D']),
+      byVeto: by(vet, (e) => (e.vetoes[0] || '').split(':')[0].split('(')[0].trim()),
+      comp,
+    };
+  }
+  TU.calibration = calibration;
+
+  function csv() {
+    const cKeys = new Set(), fKeys = new Set();
+    for (const e of LOG) { Object.keys(e.csComps || {}).forEach((k) => cKeys.add(k)); Object.keys(e.fuelComps || {}).forEach((k) => fKeys.add(k)); }
+    const ck = [...cKeys], fk = [...fKeys];
+    const head = ['id', 'sinal_utc', 'moeda', 'tf', 'lado', 'estrela', 'motor', 'q', 'estado_inicial', 'vetado', 'vetos', 'o1', 'o2', 'sl', 'tp1', 'tp2', 'tp3',
+      'risco_usd', 'mult', 'rank', 'cs', 'cs_faixa', 'qualidade', 'combustivel'].concat(ck.map((k) => 'cs_' + k), fk.map((k) => 'comb_' + k),
+      ['estado', 'motivo', 'R', 'usd', 'mfe_R', 'mae_R', 'preencheu_o1', 'preencheu_o2']);
+    const q = (x) => { const s = x == null ? '' : String(x); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const num = (x) => x == null || !isFinite(x) ? '' : String(+x.toPrecision(8)).replace('.', ',');
+    const lines = [head.join(';')];
+    for (const e of LOG) {
+      const t = e.track || {};
+      lines.push([e.id, new Date(e.t).toISOString().slice(0, 16).replace('T', ' '), e.base, e.tf, e.side === 'BUY' ? 'LONG' : 'SHORT', e.star ? 1 : 0, e.engine, e.qual,
+        e.state0, e.vetoed ? 1 : 0, (e.vetoes || []).join(' | '), num(e.o1), num(e.o2), num(e.sl), num(e.tps[0]), num(e.tps[1]), num(e.tps[2]),
+        num(e.riskUsd), num(e.mult), e.rank, e.cs, e.csBand, e.quality, e.fuel]
+        .concat(ck.map((k) => (e.csComps || {})[k] || 0), fk.map((k) => (e.fuelComps || {})[k] || 0),
+          [t.status, t.reason || '', num(t.R), num(t.usd), num(t.mfe), num(t.mae), t.f1 ? 1 : 0, t.f2 ? 1 : 0]).map(q).join(';'));
+    }
+    return '﻿' + lines.join('\n');
+  }
+  TU.logCsv = csv;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+// ═══════════════════════════════════════════════════════════════════════════
+// APP — varrimento a cada fecho de vela, agente, alertas, ecrãs.
+// ═══════════════════════════════════════════════════════════════════════════
+(function () {
+  'use strict';
+  const TU = window.TU, E = window.V146;
+  const $ = (s) => document.querySelector(s);
+  const VERSION = '1.0 · motor v14.6-R';
+  const TFMS = { '1h': 3600e3, '4h': 4 * 3600e3, '1d': 86400e3 };
+  const TVIV = { '1h': '60', '4h': '240', '1d': 'D' };
+  const isNum = (x) => typeof x === 'number' && isFinite(x);
+  const esc = TU.esc;
+
+  // ---------- definições ----------
+  const DEF = {
+    bank: 10000, riskPct: 2, tfs: { '1h': true, '4h': true, '1d': false }, top: 200, win: 3, minQuality: 50,
+    auto: true, wake: false, sound: true, vibrate: true, notify: true, alertVetoed: false, showVetoed: true, showWarn: true,
+    webSearch: 'top3', view: 'all', keys: { claude: '', cpanic: '', oanor: '' },
+  };
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem memória: segue */ } },
+  };
+  const saved = store.get('ag.cfg') || {};
+  const cfg = Object.assign({}, DEF, saved);
+  cfg.keys = Object.assign({}, DEF.keys, saved.keys || {});
+  cfg.tfs = Object.assign({}, DEF.tfs, saved.tfs || {});
+  const saveCfg = () => store.set('ag.cfg', cfg);
+  TU.cfg = cfg;
+
+  // ---------- estado ----------
+  const items = new Map();                   // id -> sinal com plano
+  const warnMap = new Map();                 // sym|tf -> avisos ⚠ recentes
+  const seen = new Set(store.get('ag.seen') || []);
+  const lastScan = {};                       // começa vazio: ao abrir varre tudo
+  const scanInfo = store.get('ag.scanInfo') || {};
+  const dailyCache = new Map();
+  let queue = [], busy = false, curScan = null, curTab = 'sinais', lastTick = Date.now(), lastTrack = 0;
+
+  // ---------- utilitários de ecrã ----------
+  let toastT = null;
+  function toast(msg, ms) {
+    const t = $('#toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 4500);
+  }
+  function banner(msg) { $('#bannertxt').textContent = msg; $('#banner').hidden = !msg; }
+  function prog(d, n, label) {
+    $('#prog').hidden = false;
+    $('#pfill').style.width = (100 * d / Math.max(1, n)).toFixed(1) + '%';
+    $('#ptxt').textContent = label;
+  }
+  const hideProg = () => { $('#prog').hidden = true; };
+  let rq = false;
+  function renderSoon() { if (rq) return; rq = true; requestAnimationFrame(() => { rq = false; render(); }); }
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); toast('Copiado. Cola no projeto Trader ultimate.'); return; } catch (e) { /* plano B */ }
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Copiado. Cola no projeto Trader ultimate.'); } catch (e) { toast('Não consegui copiar — mantém o dedo no texto para copiar.'); }
+    ta.remove();
+  }
+
+  // ---------- som, vibração, notificação, ecrã ligado ----------
+  let actx = null;
+  function unlockAudio() {
+    try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { /* sem áudio */ }
+  }
+  document.addEventListener('pointerdown', unlockAudio, { passive: true });
+  function beep(side) {
+    if (!actx) return;
+    const notes = side === 'SELL' ? [880, 660, 440] : [440, 660, 880];
+    notes.forEach((f, k) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+      const t0 = actx.currentTime + k * 0.18;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+      o.start(t0); o.stop(t0 + 0.17);
+    });
+  }
+  async function notify(title, body, tag) {
+    if (!cfg.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
+    const opt = { body, tag, renotify: true, icon: 'icon-192.png', badge: 'icon-192.png' };
+    try {
+      if (navigator.serviceWorker) { const reg = await navigator.serviceWorker.getRegistration(); if (reg) { await reg.showNotification(title, opt); return; } }
+      new Notification(title, opt);
+    } catch (e) { /* sem notificação: o som e o aviso no ecrã chegam */ }
+  }
+  let wl = null;
+  async function wakeOn() {
+    if (!('wakeLock' in navigator)) { toast('Este browser não deixa manter o ecrã ligado. Ajusta o tempo de ecrã nas definições do telemóvel.'); return; }
+    try { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; renderStatus(); }); }
+    catch (e) { toast('Não deu para manter o ecrã ligado: ' + e.message); }
+    renderStatus();
+  }
+  function wakeOff() { try { if (wl) wl.release(); } catch (e) { /* segue */ } wl = null; renderStatus(); }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { if (cfg.wake && !wl) wakeOn(); document.title = 'Agente SUPER'; tick(); }
+  });
+
+  // ---------- varrimento ----------
+  const enabledTfs = () => ['1h', '4h', '1d'].filter((t) => cfg.tfs[t]);
+  async function daily(sym) {
+    const c = dailyCache.get(sym);
+    if (c && Date.now() - c.at < 3600e3) return c.bars;
+    const bars = await TU.klines(sym, '1d', 300);
+    dailyCache.set(sym, { at: Date.now(), bars });
+    return bars;
+  }
+  function priceMove(it, h) {
+    const t = Date.now() - h * 3600e3;
+    let c = null;
+    for (const [tt, cc] of it.closes || []) { if (tt <= t) c = cc; else break; }
+    if (c == null || !isNum(it.atrNow) || !it.atrNow) return null;
+    return (it.now - c) / it.atrNow;
+  }
+  async function scanCoin(coin, tf, tfMs, found) {
+    let chart, htf = null;
+    if (tf === '1d') chart = await TU.klines(coin.sym, '1d', 1000);
+    else { chart = await TU.klines(coin.sym, tf, 499); try { htf = await daily(coin.sym); } catch (e) { htf = null; } }
+    const now = Date.now();
+    const closed = chart.filter((b) => b.t + tfMs <= now);
+    if (closed.length < 120) return false;
+    const live = chart.length > closed.length ? chart[chart.length - 1] : null;
+    const r = E.run(closed, tfMs, htf, { minQuality: cfg.minQuality, warnBars: cfg.win });
+    const nowPx = live ? live.c : r.lastClose;
+    const key = coin.sym + '|' + tf;
+    if (r.warnings.length) warnMap.set(key, { coin, tf, list: r.warnings, now: nowPx }); else warnMap.delete(key);
+    for (const s of r.signals) {
+      if (s.barsAgo >= cfg.win) continue;
+      found.push({ id: coin.sym + '|' + tf + '|' + s.side + '|' + s.t, sig: s, coin, tf, tfMs, now: nowPx,
+        closes: closed.slice(-150).map((b) => [b.t + tfMs, b.c]), atrNow: r.last.atr, warnings: r.warnings });
+    }
+    return true;
+  }
+  async function scanTf(tf) {
+    const tfMs = TFMS[tf], t0 = Date.now();
+    prog(0, 1, 'a ler o universo (Binance + CoinGecko)…');
+    let uni;
+    try { uni = await TU.universe(cfg.top); }
+    catch (e) {
+      TU.markSrc('binance', false, e.message); hideProg();
+      toast('A Binance não respondeu (' + e.message + '). Se estás dentro da app do Claude, abre a página no Chrome.', 8000);
+      return;
+    }
+    const found = [], q = uni.slice();
+    let done = 0, fails = 0, short = 0;
+    async function worker() {
+      while (q.length) {
+        const coin = q.shift();
+        try { if (!(await scanCoin(coin, tf, tfMs, found))) short++; } catch (e) { fails++; }
+        done++;
+        prog(done, uni.length, tf.toUpperCase() + ' · ' + done + '/' + uni.length + ' · ' + coin.base);
+      }
+    }
+    await Promise.all(Array.from({ length: 6 }, worker));
+    const ids = new Set(found.map((f) => f.id));
+    for (const [id, it] of items) if (it.tf === tf && !ids.has(id)) items.delete(id);
+    const fresh = [];
+    for (const f of found) {
+      const ex = items.get(f.id);
+      if (ex) { Object.assign(ex, { now: f.now, closes: f.closes, atrNow: f.atrNow, warnings: f.warnings }); ex.sig.barsAgo = f.sig.barsAgo; ex.coin = f.coin; reevaluate(ex); }
+      else { f.isNew = !seen.has(f.id); items.set(f.id, f); fresh.push(f); }
+    }
+    lastScan[tf] = Date.now();
+    scanInfo[tf] = { at: Date.now(), n: uni.length, ok: uni.length - fails - short, fails, signals: found.length, secs: Math.round((Date.now() - t0) / 1000) };
+    store.set('ag.scanInfo', scanInfo);
+    hideProg(); renderSoon();
+    await enrichBatch(fresh);
+  }
+  function enqueue(tf) { if (!queue.includes(tf) && curScan !== tf) queue.push(tf); runQueue(); }
+  async function runQueue() {
+    if (busy) return;
+    busy = true; renderStatus();
+    while (queue.length) {
+      const tf = queue.shift(); curScan = tf; renderStatus();
+      try { await scanTf(tf); } catch (e) { toast('Erro no varrimento ' + tf.toUpperCase() + ': ' + e.message); }
+      curScan = null;
+    }
+    busy = false; renderStatus();
+  }
+
+  // ---------- agente ----------
+  function reevaluate(it) {
+    try { it.ev = TU.agent.evaluate(it.sig, it.coin, it.deriv, it.cat, it.now, cfg, (h) => priceMove(it, h)); it.err = null; }
+    catch (e) { it.err = e.message; }
+  }
+  async function enrich(it, opt) {
+    opt = opt || {};
+    it.busy = true; renderSoon();
+    try { if (!it.deriv || opt.force || Date.now() - it.deriv.at > 5 * 60000) it.deriv = await TU.derivatives(it.coin); } catch (e) { it.deriv = null; }
+    if (it.deriv && isNum(it.deriv.mark) && it.deriv.mark > 0) it.now = it.deriv.mark;
+    reevaluate(it); renderSoon();
+    try { it.cat = await TU.agent.gatherCatalysts(it.coin, it.sig.side, cfg, { webSearch: !!opt.webSearch, force: !!opt.force }); } catch (e) { /* segue sem catalisadores */ }
+    reevaluate(it);
+    it.busy = false;
+    if (it.ev) TU.logAdd(it);
+    renderSoon();
+  }
+  async function enrichBatch(list) {
+    if (!list.length) return;
+    list.sort((a, b) => a.sig.barsAgo - b.sig.barsAgo);
+    let k = 0;
+    for (const it of list) { k++; prog(k, list.length, 'agente · ' + it.coin.base + ' ' + it.tf.toUpperCase() + ' · derivados e catalisadores'); await enrich(it); }
+    hideProg();
+    if (cfg.keys.claude && cfg.webSearch !== 'off') {
+      const cands = list.filter((it) => it.ev && !it.ev.vetoed).sort((a, b) => b.ev.rank - a.ev.rank);
+      const pick = cfg.webSearch === 'all' ? cands : cands.slice(0, 3);
+      for (const it of pick) await enrich(it, { webSearch: true, force: true });
+    }
+    const alertable = list.filter((it) => it.isNew && it.sig.barsAgo <= 1 && it.ev && (!it.ev.vetoed || cfg.alertVetoed));
+    for (const it of list) seen.add(it.id);
+    store.set('ag.seen', [...seen].slice(-3000));
+    if (alertable.length) alertNew(alertable);
+  }
+  const sigLabel = (it) => it.sig.side === 'BUY' ? 'SUPER BUY' + (it.sig.star ? ' ★' : '') : 'SUPER SELL';
+  function stateText(it) {
+    const p = it.ev.plan;
+    if (it.ev.vetoed) return 'VETADO — ' + it.ev.vetoes[0];
+    if (p.state === 'ALVO DE ENTRADA') return 'ALVO DE ENTRADA a ' + TU.fmtP(p.o1.p);
+    if (p.state === 'ENTRADA AGORA') return 'ENTRADA AGORA a ' + TU.fmtP(p.o1.p);
+    return p.state;
+  }
+  function alertNew(list) {
+    list.sort((a, b) => b.ev.rank - a.ev.rank);
+    const top = list[0];
+    const title = sigLabel(top) + ' · ' + top.coin.base + ' ' + top.tf.toUpperCase() + (list.length > 1 ? ' (+' + (list.length - 1) + ')' : '');
+    const body = stateText(top) + ' · stop ' + TU.fmtP(top.ev.plan.sl) + ' · CS ' + TU.sgn(top.ev.cs.score, 0) + ' · comb. ' + TU.sgn(top.ev.fuel.score, 0);
+    if (cfg.sound) beep(top.sig.side);
+    if (cfg.vibrate && navigator.vibrate) navigator.vibrate([220, 120, 220]);
+    notify(title, body, 'ag-' + top.id);
+    toast(title + ' — ' + body, 9000);
+    if (document.visibilityState !== 'visible') document.title = '(' + list.length + ') Agente SUPER';
+  }
+
+  // ---------- relógio ----------
+  function tick() {
+    const now = Date.now();
+    if (now - lastTick > 150000) banner('A app esteve parada ' + Math.round((now - lastTick) / 60000) + ' min (ecrã desligado ou outra app à frente). Os fechos de vela dessa altura foram varridos agora.');
+    lastTick = now;
+    if (cfg.auto) {
+      for (const tf of enabledTfs()) {
+        const open = Math.floor(now / TFMS[tf]) * TFMS[tf];
+        if (now - open >= 15000 && (lastScan[tf] || 0) < open) enqueue(tf);
+      }
+      if (now - lastTrack > 10 * 60000) { lastTrack = now; TU.trackAll(() => { if (curTab !== 'sinais') renderSoon(); }); }
+    }
+    renderStatus();
+  }
+
+  // ---------- desenho: barra de estado ----------
+  function renderStatus() {
+    const dot = $('#dot');
+    dot.className = 'dot' + (busy ? ' busy' : cfg.auto ? ' on' : '');
+    const nxt = cfg.auto && enabledTfs().length ? enabledTfs().map((tf) => {
+      const nextClose = (Math.floor(Date.now() / TFMS[tf]) + 1) * TFMS[tf];
+      const m = Math.max(0, Math.round((nextClose - Date.now()) / 60000));
+      return tf.toUpperCase() + ' ' + (m >= 60 ? Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') : m + 'min');
+    }).join(' · ') : '';
+    $('#runtxt').textContent = busy ? 'a varrer ' + (curScan || '').toUpperCase() : cfg.auto ? 'ativo · próximo fecho ' + nxt : 'parado';
+    $('#auto').checked = !!cfg.auto; $('#wake').checked = !!cfg.wake;
+    $('#go').disabled = busy;
+    $('#wakeinfo').textContent = cfg.wake ? (wl ? 'ecrã preso ligado' : 'ecrã: toca na app para reativar') : '';
+  }
+
+  function srcChips() {
+    const S = TU.srcStatus;
+    const chip = (name, key, need) => {
+      if (need && !cfg.keys[need]) return '<span class="src off">' + name + ' · sem chave</span>';
+      const s = S[key];
+      if (!s) return '<span class="src">' + name + ' · —</span>';
+      return '<span class="src ' + (s.ok ? 'ok' : 'no') + '" title="' + esc(s.note) + '">' + name + (s.ok ? ' ✓' : ' ✗ ' + esc(s.note)) + '</span>';
+    };
+    const lq = TU.liqStats();
+    return [chip('Binance', 'binance'), chip('CoinGecko', 'coingecko'), chip('Derivados', 'derivados'),
+      (S['liquidações'] && S['liquidações'].ok ? '<span class="src ok">Liquidações ✓ ' + lq.events + '</span>' : chip('Liquidações', 'liquidações')),
+      chip('DefiLlama', 'defillama'), chip('Desbloqueios', 'desbloqueios', 'oanor'), chip('Notícias', 'notícias', 'cpanic'), chip('Claude', 'claude', 'claude')].join('');
+  }
+
+  // ---------- desenho: cartão de chamada ----------
+  function card(it, rankN, compact) {
+    const s = it.sig, c = it.coin, ev = it.ev;
+    const cls = (s.side === 'BUY' ? 'buy' : 'sell') + (s.star ? ' star' : '') + (ev && ev.vetoed ? ' vetoed' : '');
+    const ago = s.barsAgo === 0 ? 'última vela fechada' : 'há ' + s.barsAgo + ' vela' + (s.barsAgo > 1 ? 's' : '');
+    const head = '<div class="c-top"><div class="who"><span class="base">' + esc(c.base) + '</span>' +
+      '<span class="meta">' + esc(c.sym) + (c.rank ? ' · MC#' + c.rank : '') + ' · ' + it.tf.toUpperCase() + ' · ' + ago + ' · ' + TU.fmtT(s.t + it.tfMs) + ' UTC · ' + esc(s.engine) + (s.star ? ' · ★ ' + esc(s.starKind) : '') + ' · q' + s.qual + '</span></div>' +
+      '<div class="badges">' + (rankN ? '<span class="badge rank">TOP ' + rankN + '</span>' : '') + (it.isNew ? '<span class="badge new">NOVO</span>' : '') + '<span class="badge sig">⚡ ' + sigLabel(it) + '</span></div></div>';
+    if (!ev) return '<article class="card ' + cls + '">' + head + '<div class="state tgt">' + (it.err ? 'erro: ' + esc(it.err) : 'o agente está a analisar…') + '</div></article>';
+    const p = ev.plan, z = ev.size, long = s.side === 'BUY';
+    let st;
+    if (ev.vetoed) st = '<div class="state bad">VETADO<small>' + ev.vetoes.map(esc).join('<br>') + '</small></div>';
+    else if (p.state === 'ENTRADA AGORA') st = '<div class="state now">ENTRADA AGORA a ' + TU.fmtP(p.o1.p) + '<small>preço ' + TU.fmtP(p.now) + ' — duas ordens limitadas, nada a mercado</small></div>';
+    else if (p.state === 'ALVO DE ENTRADA') st = '<div class="state tgt">ALVO DE ENTRADA a ' + TU.fmtP(p.o1.p) + '<small>preço ' + TU.fmtP(p.now) + ' — ' + TU.fmtN(Math.abs(p.dist), 2) + '% ' + (long ? 'acima' : 'abaixo') + ' da Ordem 1. Se nunca lá chegar, não há trade. Não persegues.</small></div>';
+    else st = '<div class="state bad">' + p.state + '<small>preço ' + TU.fmtP(p.now) + (p.state === 'ATRASADO' ? ' — já passou o 1.º alvo; não persegues' : '') + '</small></div>';
+    const ord = '<table class="t"><tr><th></th><th>Preço</th><th>Valor</th><th>Quantidade</th></tr>' +
+      '<tr><td class="k">Ordem 1</td><td>' + TU.fmtP(p.o1.p) + '<div class="lvl">' + esc(p.o1.k) + '</div></td><td>' + TU.fmtN(z.notional, 0) + ' USD</td><td>' + TU.qty(z.q1) + '</td></tr>' +
+      (p.o2 ? '<tr><td class="k">Ordem 2</td><td>' + TU.fmtP(p.o2.p) + '<div class="lvl">' + esc(p.o2.k) + '</div></td><td>' + TU.fmtN(z.notional, 0) + ' USD</td><td>' + TU.qty(z.q2) + '</td></tr>' : '') + '</table>';
+    const stop = '<div class="line sl">🛑 STOP <b>' + TU.fmtP(p.sl) + '</b> <small>— uma só ordem, para tudo o que estiver preenchido</small></div>';
+    const tps = '<div class="line tp">🎯 SAÍDAS 1/3 em cada: ' + p.tps.map((t) => '<b>' + TU.fmtP(t.p) + '</b> <small>' + TU.fmtN(t.R, 1) + 'R · ' + TU.sgn(t.pct, 1) + '%' + (t.star ? ' · sem nível' : '') + '</small>').join(' · ') + '</div>';
+    const risk = '<table class="t"><tr><th>Cenário</th><th>Perda no stop</th></tr>' +
+      '<tr><td>' + (p.o2 ? 'Só a Ordem 1 preenche' : 'Ordem única') + '</td><td>' + TU.fmtN(z.lossO1, 0) + ' USD · ' + TU.fmtN(z.lossO1 / cfg.bank * 100, 2) + '% da banca</td></tr>' +
+      (p.o2 ? '<tr><td>Preenchem as duas</td><td>' + TU.fmtN(z.lossBoth, 0) + ' USD · ' + TU.fmtN(z.riskPctEff, 2) + '% da banca</td></tr>' : '') + '</table>';
+    const chipv = (lbl, v, extra) => '<span class="chip ' + (v > 0 ? 'pos' : v < 0 ? 'neg' : '') + '">' + lbl + ' <b>' + TU.sgn(v, 0) + '</b>' + (extra || '') + '</span>';
+    const chips = '<div class="chips">' + chipv('Combustível', ev.fuel.score) + chipv('Catalisadores', ev.cs.score, ' · ' + ev.cs.band + ' · ' + ev.cs.quality) +
+      (ev.vetoed ? '' : '<span class="chip">ranking <b>' + ev.rank + '</b></span>') + (ev.mult < 1 ? '<span class="chip neg">tamanho <b>×' + TU.fmtN(ev.mult, 2) + '</b></span>' : '') + (it.busy ? '<span class="chip">a atualizar…</span>' : '') + '</div>';
+    const flags = ev.flags.length ? '<div class="flags">' + ev.flags.map((f) => '⚠ ' + esc(f)).join('<br>') + '</div>' : '';
+    const nxt = '<div class="meta">Se o stop for tocado: ' + esc(p.next) + '</div>';
+    const d = it.deriv;
+    const brk = '<div class="brk">' + p.brakes.map((b) => '<div><span class="' + (b.ok === true ? 'ok' : b.ok === false ? 'no' : 'q') + '">' + (b.ok === true ? '✓' : b.ok === false ? '✗' : '?') + '</span> ' + b.n + ' · ' + esc(b.name) + (b.note ? ' — <span class="meta">' + esc(b.note) + '</span>' : '') + '</div>').join('') + '</div>';
+    const der = d ? '<dl class="kv">' +
+      '<dt>Preço</dt><dd>24h ' + TU.sgn(c.chg24, 1) + '% · 4h ' + TU.sgn(d.price4h, 1) + '% · 7d ' + TU.sgn(c.chg7d, 1) + '%</dd>' +
+      '<dt>OI</dt><dd>' + TU.usd(d.oiUsd) + ' · moedas 4h ' + TU.sgn(d.oiCoins4h, 1) + '% · 24h ' + TU.sgn(d.oiCoins24h, 1) + '% · OI/cap ' + TU.fmtN(d.oiMc, 0) + '%</dd>' +
+      '<dt>Funding</dt><dd>' + TU.sgn((d.fundingRate || 0) * 100, 4) + '% / ' + d.fundingH + 'h = ' + TU.sgn(d.fundingDay, 3) + '%/dia</dd>' +
+      '<dt>L/S</dt><dd>contas ' + TU.fmtN(d.lsGlobal, 2) + ' · topo contas ' + TU.fmtN(d.lsTopAcc, 2) + ' · topo posições ' + TU.fmtN(d.lsTopPos, 2) + '</dd>' +
+      '<dt>Taker</dt><dd>futuros 4h ' + TU.fmtN(d.taker4h, 2) + ' · compra spot ' + TU.fmtN(d.spotBuyShare, 0) + '% vs futuros ' + TU.fmtN(d.futBuyShare, 0) + '%</dd>' +
+      (d.liq && d.liq.since ? '<dt>Liquidações</dt><dd>1h: longos ' + TU.usd(d.liq.l1) + ' · shorts ' + TU.usd(d.liq.s1) + ' (desde ' + TU.fmtT(d.liq.since) + ')</dd>' : '') +
+      '</dl>' + (ev.fuel.comps.length ? '<div class="brk" style="margin-top:6px">' + ev.fuel.comps.map((x) => '<div>' + TU.sgn(x.v, 0) + ' · ' + esc(x.note) + '</div>').join('') + '</div>' : '') : '<p class="note">Sem dados de derivados.</p>';
+    const csRows = ev.cs.comps.map((x) => '<div>' + TU.sgn(x.v, 0) + ' · <b>' + esc(x.k) + '</b> — ' + esc(x.note) + '</div>').join('');
+    const news = ev.cs.news.length ? '<div class="news">' + ev.cs.news.map((n) => '<div><span class="cat">[' + esc(n.catPt) + ' · T' + n.tier + ' · ' + Math.round(n.h) + 'h · ' + TU.sgn(n.val, 1) + ']</span> ' + esc(n.title) + (n.src ? ' <span class="meta">— ' + esc(n.src) + '</span>' : '') + (n.priced ? ' <span class="meta">(' + esc(n.priced) + ')</span>' : '') + '</div>').join('') + '</div>' : '';
+    const cat = '<div class="brk">' + (csRows || '<div class="meta">sem catalisadores com peso</div>') + '</div>' + news +
+      (ev.cs.motor ? '<p class="note" style="margin-top:6px">Motor dominante: ' + esc(ev.cs.motor) + '</p>' : '') +
+      (ev.cs.missing.length ? '<p class="note">Falta: ' + esc(ev.cs.missing.join(', ')) + ' (qualidade ' + ev.cs.quality + (ev.cs.quality === 'C' ? ' — o CS não veta, só avisa' : '') + ')</p>' : '');
+    const warns = it.warnings && it.warnings.length ? '<p class="note">Avisos do indicador: ' + it.warnings.map((w) => esc(w.kind) + ' ' + TU.fmtT(w.t + it.tfMs)).join(', ') + '</p>' : '';
+    const det = '<details><summary>Travões, derivados e catalisadores</summary><div class="subh">Travões</div>' + brk +
+      '<div class="subh">Derivados · combustível ' + TU.sgn(ev.fuel.score, 0) + '</div>' + der +
+      '<div class="subh">Catalisadores · CS ' + TU.sgn(ev.cs.score, 0) + '</div>' + cat + warns + '</details>';
+    const tv = 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent('BINANCE:' + c.sym + '.P') + '&interval=' + TVIV[it.tf];
+    const act = '<div class="actions"><button class="btn amb" data-act="copy" data-id="' + esc(it.id) + '">Copiar para o Claude</button>' +
+      '<button class="btn" data-act="refresh" data-id="' + esc(it.id) + '">Atualizar</button>' +
+      (cfg.keys.claude ? '<button class="btn" data-act="search" data-id="' + esc(it.id) + '">Pesquisar catalisadores</button>' : '') +
+      '<a href="' + tv + '" target="_blank" rel="noopener">TradingView ↗</a></div>';
+    if (compact) {
+      const one = '<div class="meta">O1 ' + TU.fmtP(p.o1.p) + (p.o2 ? ' · O2 ' + TU.fmtP(p.o2.p) : '') + ' · SL ' + TU.fmtP(p.sl) + ' · TP1 ' + TU.fmtP(p.tps[0].p) + ' (' + TU.fmtN(p.tps[0].R, 1) + 'R) · comb. ' + TU.sgn(ev.fuel.score, 0) + ' · CS ' + TU.sgn(ev.cs.score, 0) + '</div>';
+      return '<article class="card ' + cls + '">' + head + st + one + '<details><summary>Ver plano completo</summary><div style="display:grid;gap:10px;margin-top:8px">' + ord + stop + tps + risk + chips + flags + nxt + '</div>' + det + '</details>' + act + '</article>';
+    }
+    return '<article class="card ' + cls + '">' + head + st + ord + stop + tps + risk + chips + flags + nxt + det + act + '</article>';
+  }
+
+  // ---------- separador: sinais ----------
+  function renderSignals() {
+    const el = $('#tab-sinais');
+    let arr = [...items.values()];
+    if (cfg.view === 'star') arr = arr.filter((it) => it.sig.star);
+    else if (cfg.view === 'BUY' || cfg.view === 'SELL') arr = arr.filter((it) => it.sig.side === cfg.view);
+    const ready = arr.filter((it) => it.ev);
+    const ok = ready.filter((it) => !it.ev.vetoed && it.ev.plan.state !== 'ATRASADO').sort((a, b) => b.ev.rank - a.ev.rank);
+    const late = ready.filter((it) => !it.ev.vetoed && it.ev.plan.state === 'ATRASADO');
+    const vet = ready.filter((it) => it.ev.vetoed).sort((a, b) => a.sig.barsAgo - b.sig.barsAgo);
+    const pend = arr.filter((it) => !it.ev);
+    const info = enabledTfs().map((tf) => { const x = scanInfo[tf]; return x ? tf.toUpperCase() + ': ' + x.ok + '/' + x.n + ' moedas, ' + x.signals + ' sinais, ' + TU.fmtT(x.at) + ' UTC (' + x.secs + ' s)' : tf.toUpperCase() + ': ainda não varrido'; }).join(' · ');
+    const seg = '<div class="seg" id="view" role="group" aria-label="Mostrar">' + [['all', 'Todos'], ['star', 'Só ★'], ['BUY', 'Long'], ['SELL', 'Short']]
+      .map(([v, l]) => '<button type="button" data-v="' + v + '" aria-pressed="' + (cfg.view === v) + '">' + l + '</button>').join('') + '</div>';
+    let h = '<div class="srcs">' + srcChips() + '</div><div class="scaninfo">' + esc(info) + ' · janela ' + cfg.win + ' velas · horas em UTC</div>' + seg;
+    if (!arr.length) {
+      h += '<div class="empty"><strong>Sem SUPER BUY nem SUPER SELL nas últimas ' + cfg.win + ' velas de ' + enabledTfs().map((t) => t.toUpperCase()).join(' e ') + '.</strong>' +
+        (cfg.auto ? 'O agente volta a varrer a cada fecho de vela. Deixa a app aberta e o ecrã ligado.' : 'O agente está parado. Liga «Agente ativo» ou carrega em «Varrer agora».') + '</div>';
+    } else {
+      if (ok.length) h += '<h2 class="sec"><span>Melhores agora</span><span>' + ok.length + '</span></h2>' + ok.slice(0, 3).map((it, k) => card(it, k + 1)).join('');
+      if (ok.length > 3) h += '<h2 class="sec"><span>Outros sinais</span><span>' + (ok.length - 3) + '</span></h2>' + ok.slice(3).map((it) => card(it, 0, true)).join('');
+      if (late.length) h += '<h2 class="sec"><span>Já passaram do 1.º alvo — não persegues</span><span>' + late.length + '</span></h2>' + late.map((it) => card(it, 0, true)).join('');
+      if (pend.length) h += '<h2 class="sec"><span>A analisar</span><span>' + pend.length + '</span></h2>' + pend.map((it) => card(it)).join('');
+      if (vet.length && cfg.showVetoed) h += '<h2 class="sec"><span>Vetados pelo protocolo</span><span>' + vet.length + '</span></h2>' + vet.map((it) => card(it, 0, true)).join('');
+      else if (vet.length) h += '<p class="note">' + vet.length + ' sinais vetados escondidos (Definições → mostrar vetados).</p>';
+    }
+    if (cfg.showWarn && warnMap.size) {
+      const ws = [...warnMap.values()].filter((w) => cfg.tfs[w.tf]);
+      if (ws.length) h += '<h2 class="sec"><span>Avisos ⚠ (não são entrada)</span><span>' + ws.length + '</span></h2>' +
+        ws.map((w) => '<div class="mini"><div class="l"><b>' + esc(w.coin.base) + '</b><span class="meta">' + w.tf.toUpperCase() + ' · ' + w.list.map((x) => esc(x.kind) + ' ' + TU.fmtT(x.t + TFMS[w.tf])).join(', ') + '</span></div><div class="r">' + TU.fmtP(w.now) + '</div></div>').join('');
+    }
+    el.innerHTML = h;
+  }
+
+  // ---------- separador: registo ----------
+  function renderLog() {
+    const el = $('#tab-registo');
+    const L = TU.logAll().slice().sort((a, b) => b.t - a.t);
+    const closed = L.filter((e) => e.track.status === 'fechada');
+    const ok = closed.filter((e) => !e.vetoed), vet = closed.filter((e) => e.vetoed);
+    const sumR = (rows) => rows.reduce((a, e) => a + (e.track.R || 0), 0);
+    const wins = ok.filter((e) => e.track.R > 0).length;
+    const nofill = L.filter((e) => e.track.status === 'não preenchida').length;
+    const pend = L.filter((e) => e.track.status === 'aguarda' || e.track.status === 'aberta').length;
+    let h = '<div class="chips"><span class="chip">fechadas <b>' + ok.length + '</b></span><span class="chip ' + (sumR(ok) >= 0 ? 'pos' : 'neg') + '">R total <b>' + TU.sgn(sumR(ok), 2) + '</b></span>' +
+      '<span class="chip">R médio <b>' + (ok.length ? TU.sgn(sumR(ok) / ok.length, 2) : '—') + '</b></span><span class="chip">acerto <b>' + (ok.length ? TU.fmtN(wins / ok.length * 100, 0) + '%' : '—') + '</b></span>' +
+      '<span class="chip">por preencher/abertas <b>' + pend + '</b></span><span class="chip">não preenchidas <b>' + nofill + '</b></span>' +
+      '<span class="chip">vetadas (hipótese) <b>' + vet.length + '</b> · R médio <b>' + (vet.length ? TU.sgn(sumR(vet) / vet.length, 2) : '—') + '</b></span></div>' +
+      '<div class="actions"><button class="btn amb" data-act="track">Atualizar resultados</button><button class="btn" data-act="csv">Exportar CSV</button><button class="btn danger" data-act="clear">Apagar registo</button></div>' +
+      '<p class="note">Cada chamada é seguida vela a vela no TF do sinal: as duas ordens têm ' + 20 + ' velas para preencher; stop e alvo na mesma vela contam stop; saídas de 1/3 em cada alvo; R = resultado em USD ÷ risco planeado. As vetadas são seguidas como hipótese, para medir se os vetos prestam. Resultados em USD com a banca e o risco das Definições.</p>';
+    if (!L.length) h += '<div class="empty"><strong>Ainda sem chamadas registadas.</strong>Cada sinal que o agente analisa entra aqui sozinho.</div>';
+    h += L.slice(0, 250).map((e) => {
+      const t = e.track, R = isNum(t.R) ? t.R : null;
+      const pill = t.status === 'fechada' ? '<span class="pill ' + (R > 0 ? 'win' : 'loss') + '">' + esc(t.reason || 'fechada') + '</span>' : t.status === 'aberta' ? '<span class="pill open">aberta</span>' : '<span class="pill">' + esc(t.status) + '</span>';
+      return '<div class="mini"><div class="l"><b>' + esc(e.base) + ' <span class="' + (e.side === 'BUY' ? 'up' : 'dn') + '" style="font-size:12px">' + (e.side === 'BUY' ? 'LONG' : 'SHORT') + (e.star ? ' ★' : '') + '</span></b>' +
+        '<span class="meta">' + e.tf.toUpperCase() + ' · ' + TU.fmtT(e.t + e.tfMs) + ' UTC · O1 ' + TU.fmtP(e.o1) + ' · SL ' + TU.fmtP(e.sl) + ' · CS ' + TU.sgn(e.cs, 0) + ' · comb. ' + TU.sgn(e.fuel, 0) + (e.vetoed ? ' · <span class="dn">vetado</span>' : '') + '</span></div>' +
+        '<div class="r">' + pill + '<div class="' + (R > 0 ? 'up' : R < 0 ? 'dn' : '') + '" style="margin-top:4px">' + (R != null && t.status !== 'aguarda' && t.status !== 'não preenchida' ? TU.sgn(R, 2) + 'R' : '') + '</div></div></div>';
+    }).join('');
+    el.innerHTML = h;
+  }
+
+  // ---------- separador: calibração ----------
+  function calRows(rows, kname) {
+    if (!rows.length) return '<p class="note">Sem dados.</p>';
+    return '<table class="t"><tr><th>' + kname + '</th><th>n</th><th>R médio</th><th>acerto</th><th>R total</th></tr>' + rows.map((r) =>
+      '<tr class="' + (r.n < 40 ? 'short' : '') + '"><td>' + esc(r.k) + '</td><td>' + r.n + '</td><td class="' + (r.mean > 0 ? 'up' : 'dn') + '">' + (r.n ? TU.sgn(r.mean, 2) : '—') + '</td><td>' + (r.n ? TU.fmtN(r.win, 0) + '%' : '—') + '</td><td>' + (r.n ? TU.sgn(r.sum, 1) : '—') + '</td></tr>').join('') + '</table>';
+  }
+  function calText(C) {
+    const L = ['CALIBRAÇÃO DO AGENTE SUPER · ' + TU.fmtT(Date.now()) + ' UTC', 'Fechadas ' + C.totals.closed + ' · pendentes ' + C.totals.pend + ' · não preenchidas ' + C.totals.nofill + ' · preenchimento ' + TU.fmtN(C.totals.fillRate, 0) + '%',
+      'Aprovadas: n ' + (C.approved.n || 0) + ' · R médio ' + TU.sgn(C.approved.mean, 2) + ' · acerto ' + TU.fmtN(C.approved.win, 0) + '%',
+      'Vetadas (hipótese): n ' + (C.vetoed.n || 0) + ' · R médio ' + TU.sgn(C.vetoed.mean, 2)];
+    const blk = (title, rows) => { L.push(title); for (const r of rows) L.push('  ' + r.k + ': n ' + r.n + ' · R médio ' + TU.sgn(r.mean, 2) + ' · acerto ' + TU.fmtN(r.win, 0) + '%'); };
+    blk('Por tipo', C.byType); blk('Por faixa de CS', C.byCS); blk('Por combustível', C.byFuel); blk('Por TF', C.byTF); blk('Vetos (hipótese)', C.byVeto);
+    L.push('Por componente (≥+5 / ≤−5 / neutro)');
+    for (const c of C.comp) L.push('  ' + c.k + ': + n' + (c.pos.n || 0) + ' R ' + TU.sgn(c.pos.mean, 2) + ' · − n' + (c.neg.n || 0) + ' R ' + TU.sgn(c.neg.mean, 2) + ' · 0 n' + (c.zero.n || 0) + ' R ' + TU.sgn(c.zero.mean, 2));
+    L.push('Pedido: recalibra os pesos de notícias, desbloqueios e combustível com estes resultados (regra: n ≥ 40 por linha).');
+    return L.join('\n');
+  }
+  function renderCal() {
+    const el = $('#tab-calib');
+    const C = TU.calibration();
+    let h = '<div class="chips"><span class="chip">fechadas <b>' + C.totals.closed + '</b></span><span class="chip">pendentes <b>' + C.totals.pend + '</b></span>' +
+      '<span class="chip">preenchimento <b>' + (C.totals.fillRate != null ? TU.fmtN(C.totals.fillRate, 0) + '%' : '—') + '</b></span></div>' +
+      '<p class="note">Os pesos do combustível e dos catalisadores são iniciais, não medidos. Esta página diz se cada um ajuda: compara o R médio quando a componente pesa a favor (≥ +5), contra (≤ −5) ou nada. Linhas com menos de 40 trades aparecem esbatidas — abaixo disso não se conclui nada (regra do protocolo).</p>' +
+      '<div class="actions"><button class="btn amb" data-act="calcopy">Copiar calibração para o Claude</button></div><div class="cal">' +
+      '<div class="subh">Aprovadas vs vetadas</div>' + calRows([Object.assign({ k: 'aprovadas' }, C.approved), Object.assign({ k: 'vetadas (hipótese)' }, C.vetoed)], 'grupo') +
+      '<div class="subh">Por tipo de sinal</div>' + calRows(C.byType, 'tipo') +
+      '<div class="subh">Por faixa de catalisadores (CS)</div>' + calRows(C.byCS, 'CS') +
+      '<div class="subh">Por combustível</div>' + calRows(C.byFuel, 'combustível') +
+      '<div class="subh">Por timeframe</div>' + calRows(C.byTF, 'TF') +
+      '<div class="subh">Vetos — o que teria dado</div>' + calRows(C.byVeto, 'veto') +
+      '<div class="subh">Por componente</div>' + (C.comp.length ? '<table class="t"><tr><th>componente</th><th>a favor</th><th>contra</th><th>neutro</th></tr>' + C.comp.map((c) => {
+        const f = (s) => s.n ? TU.sgn(s.mean, 2) + 'R <span class="meta">n' + s.n + '</span>' : '—';
+        return '<tr><td>' + esc(c.k) + '</td><td>' + f(c.pos) + '</td><td>' + f(c.neg) + '</td><td>' + f(c.zero) + '</td></tr>';
+      }).join('') + '</table>' : '<p class="note">Sem dados.</p>') + '</div>';
+    el.innerHTML = h;
+  }
+
+  // ---------- separador: definições ----------
+  function renderDefs() {
+    const el = $('#tab-defs');
+    const chk = (id, v, l) => '<label class="tog"><input type="checkbox" data-cfg="' + id + '"' + (v ? ' checked' : '') + '> ' + l + '</label>';
+    const sel = (id, v, opts) => '<select data-cfg="' + id + '">' + opts.map(([x, l]) => '<option value="' + x + '"' + (String(v) === String(x) ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
+    const perm = 'Notification' in window ? Notification.permission : 'indisponível';
+    const key = (id, l, help) => '<div class="keyrow"><label class="f">' + l + '<input type="password" autocomplete="off" data-key="' + id + '" value="' + esc(cfg.keys[id]) + '" placeholder="' + (cfg.keys[id] ? '' : 'sem chave') + '"></label><button class="btn" data-act="test" data-k="' + id + '">Testar</button></div><p class="note">' + help + '</p>';
+    el.innerHTML = '<div class="form">' +
+      '<div class="fg"><h3>Banca e risco</h3><div class="row"><label class="f">Banca (USD)<input type="number" min="100" step="100" data-cfg="bank" value="' + cfg.bank + '"></label>' +
+      '<label class="f">Risco por trade (%)<input type="number" min="0.1" max="10" step="0.1" data-cfg="riskPct" value="' + cfg.riskPct + '"></label></div>' +
+      '<p class="note">O protocolo usa 2% (1% com o travão 4). O tamanho das ordens é: valor por ordem = risco ÷ (r1 + r2).</p></div>' +
+      '<div class="fg"><h3>Varrimento</h3><div class="checks">' + chk('tf1h', cfg.tfs['1h'], '1H') + chk('tf4h', cfg.tfs['4h'], '4H') + chk('tf1d', cfg.tfs['1d'], '1D') + '</div>' +
+      '<div class="row"><label class="f">Moedas (capitalização)' + sel('top', cfg.top, [[50, 'Top 50'], [100, 'Top 100'], [200, 'Top 200'], [300, 'Top 300'], [500, 'Top 500']]) + '</label>' +
+      '<label class="f">Janela do sinal' + sel('win', cfg.win, [[1, '1 vela'], [2, '2 velas'], [3, '3 velas'], [5, '5 velas']]) + '</label></div>' +
+      '<div class="row"><label class="f">Corte de qualidade' + sel('minQuality', cfg.minQuality, [[0, '0 (tudo)'], [50, '50 (defeito)'], [70, '70'], [85, '85'], [90, '90']]) + '</label><span></span></div>' +
+      '<p class="note">Só perpétuos USDT da Binance (é de lá que vêm OI, funding, L/S e liquidações). Varre cada TF 15 segundos depois do fecho da vela. O Top 200 em 1H e 4H demora 1 a 2 minutos.</p></div>' +
+      '<div class="fg"><h3>Alertas</h3><div class="checks">' + chk('sound', cfg.sound, 'Som') + chk('vibrate', cfg.vibrate, 'Vibração') + chk('notify', cfg.notify, 'Notificação') + chk('alertVetoed', cfg.alertVetoed, 'Alertar também vetados') + '</div>' +
+      '<div class="actions"><button class="btn" data-act="perm">Autorizar notificações (' + perm + ')</button><button class="btn" data-act="testalert">Testar alerta</button></div>' +
+      '<div class="checks">' + chk('showVetoed', cfg.showVetoed, 'Mostrar vetados') + chk('showWarn', cfg.showWarn, 'Mostrar avisos ⚠') + '</div>' +
+      '<p class="note">Os alertas só chegam com a app aberta e o ecrã ligado. Deixa o telemóvel ao carregador e liga «Ecrã sempre ligado».</p></div>' +
+      '<div class="fg"><h3>Chaves (ficam só neste telemóvel)</h3>' +
+      key('claude', 'Claude (consola da API Anthropic)', 'Lê e classifica as notícias com o Claude Haiku 5.5. Custa cêntimos por mês; com pesquisa web, cerca de 3 cêntimos de dólar por moeda pesquisada.') +
+      '<label class="f">Pesquisa web pelo Claude' + sel('webSearch', cfg.webSearch, [['off', 'Desligada'], ['top3', 'Só os 3 melhores de cada varrimento'], ['all', 'Todos os sinais']]) + '</label>' +
+      key('cpanic', 'CryptoPanic (notícias)', 'Manchetes com votos da comunidade. Se o browser bloquear (CORS), o teste diz-te; a pesquisa web do Claude substitui.') +
+      key('oanor', 'oanor · Token Unlocks API (desbloqueios)', 'Próximos desbloqueios a partir dos dados de emissões da DefiLlama. Plano grátis: 760 chamadas/mês; a app só chama quando há sinal.') +
+      '<p class="note">As chaves ficam guardadas na memória do browser deste telemóvel. Não vão para o código publicado no GitHub.</p></div>' +
+      '<div class="fg"><h3>Sobre</h3><p class="note">Agente SUPER ' + VERSION + '. Sinais calculados com a lógica do OB/FVG v14.6-R (parâmetros por defeito, só velas fechadas): SUPER BUY = rompimento ou clímax de fundo, com ★ refinado; SUPER SELL = topo estrutural (quebra ou LH, alvo 2R, ainda não medido no backtest). O SUPER SELL antigo e o rompimento de baixa aparecem só como aviso ⚠. Plano, travões e vetos seguem o protocolo do projeto Trader ultimate. Não é aconselhamento de investimento.</p></div>' +
+      '</div>';
+  }
+
+  function render() {
+    renderStatus();
+    if (curTab === 'sinais') renderSignals();
+    else if (curTab === 'registo') renderLog();
+    else if (curTab === 'calib') renderCal();
+    else if (curTab === 'defs' && !document.activeElement.closest('#tab-defs')) renderDefs();
+  }
+
+  // ---------- eventos ----------
+  document.querySelector('.tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-tab]'); if (!b) return;
+    curTab = b.dataset.tab;
+    for (const x of document.querySelectorAll('.tabs button')) x.setAttribute('aria-selected', String(x === b));
+    for (const t of ['sinais', 'registo', 'calib', 'defs']) $('#tab-' + t).hidden = t !== curTab;
+    if (curTab === 'defs') renderDefs();
+    render();
+  });
+  $('#go').addEventListener('click', () => { unlockAudio(); for (const tf of enabledTfs()) enqueue(tf); });
+  $('#auto').addEventListener('change', (e) => { cfg.auto = e.target.checked; saveCfg(); if (cfg.auto) tick(); renderStatus(); });
+  $('#wake').addEventListener('change', (e) => { cfg.wake = e.target.checked; saveCfg(); if (cfg.wake) wakeOn(); else wakeOff(); });
+  $('#bannerx').addEventListener('click', () => banner(''));
+
+  document.addEventListener('click', async (e) => {
+    const v = e.target.closest('#view button');
+    if (v) { cfg.view = v.dataset.v; saveCfg(); renderSignals(); return; }
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const act = b.dataset.act, it = b.dataset.id ? items.get(b.dataset.id) : null;
+    if (act === 'copy' && it && it.ev) copy(TU.agent.pack({ sig: it.sig, coin: it.coin, ev: it.ev, deriv: it.deriv, tf: it.tf, cfg, warnings: it.warnings }));
+    else if (act === 'refresh' && it) { toast('A atualizar ' + it.coin.base + '…'); await enrich(it, { force: true }); }
+    else if (act === 'search' && it) { toast('O Claude está a pesquisar ' + it.coin.base + '…'); await enrich(it, { force: true, webSearch: true }); toast('Catalisadores de ' + it.coin.base + ' atualizados.'); }
+    else if (act === 'track') { toast('A seguir as chamadas abertas…'); await TU.trackAll(); renderLog(); toast('Resultados atualizados.'); }
+    else if (act === 'csv') {
+      const blob = new Blob([TU.logCsv()], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'agente-super-registo-' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }
+    else if (act === 'clear') { if (confirm('Apagar todo o registo de chamadas deste telemóvel?')) { TU.logClear(); renderLog(); } }
+    else if (act === 'calcopy') copy(calText(TU.calibration()));
+    else if (act === 'perm') { if ('Notification' in window) { await Notification.requestPermission(); renderDefs(); } }
+    else if (act === 'testalert') { unlockAudio(); beep('BUY'); if (navigator.vibrate) navigator.vibrate([220, 120, 220]); notify('Teste · Agente SUPER', 'Se estás a ler isto, as notificações funcionam.', 'ag-test'); toast('Alerta de teste enviado.'); }
+    else if (act === 'test') { try { await testKey(b.dataset.k); } catch (err) { toast('Teste falhou: ' + err.message, 8000); } }
+  });
+
+  async function testKey(k) {
+    const key = cfg.keys[k];
+    if (!key) { toast('Primeiro escreve a chave.'); return; }
+    toast('A testar…');
+    if (k === 'claude') {
+      const r = await TU.claude(key, 'Respondes só com JSON.', 'Devolve {"ok":true}', false);
+      toast(r.ok ? 'Claude ✓ — a chave funciona a partir deste browser.' : 'Claude ✗ — ' + r.why, 8000);
+    } else if (k === 'cpanic') {
+      const r = await TU.news({ base: 'BTC' }, key);
+      toast(r.ok ? 'CryptoPanic ✓ — ' + r.items.length + ' manchetes da BTC.' : 'CryptoPanic ✗ — ' + (TU.srcStatus['notícias'] || {}).note, 8000);
+    } else if (k === 'oanor') {
+      localStorage.removeItem('ag.slugs');
+      const r = await TU.unlocks({ base: 'ARB', cgId: 'arbitrum', name: 'Arbitrum', circ: 5e9, price: 0.3 }, key);
+      toast(r.ok ? 'Desbloqueios ✓ — ' + (r.events ? r.events.length + (r.events.length === 1 ? ' desbloqueio' : ' desbloqueios') + ' da ARB a caminho' : 'sem calendário para a ARB') : 'Desbloqueios ✗ — ' + (TU.srcStatus['desbloqueios'] || {}).note, 8000);
+    }
+    renderSoon();
+  }
+
+  $('#tab-defs').addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.dataset.key) { cfg.keys[t.dataset.key] = t.value.trim(); saveCfg(); return; }
+    const k = t.dataset.cfg; if (!k) return;
+    let rescan = false;
+    if (k === 'tf1h' || k === 'tf4h' || k === 'tf1d') { cfg.tfs[k.slice(2)] = t.checked; rescan = t.checked ? k.slice(2) : false; if (!t.checked) for (const [id, it] of items) if (it.tf === k.slice(2)) items.delete(id); }
+    else if (t.type === 'checkbox') cfg[k] = t.checked;
+    else if (t.type === 'number') { const v = parseFloat(t.value); if (isFinite(v) && v > 0) cfg[k] = v; for (const it of items.values()) reevaluate(it); }
+    else { cfg[k] = /^\d+$/.test(t.value) ? +t.value : t.value; if (k === 'top' || k === 'win' || k === 'minQuality') rescan = 'all'; }
+    saveCfg();
+    if (rescan === 'all') { for (const tf of enabledTfs()) enqueue(tf); }
+    else if (rescan) enqueue(rescan);
+    renderStatus();
+  });
+  $('#tab-defs').addEventListener('input', (e) => { if (e.target.dataset.key) { cfg.keys[e.target.dataset.key] = e.target.value.trim(); saveCfg(); } });
+
+  // ---------- arranque ----------
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* sem modo offline */ });
+  TU.liqConnect();
+  if (cfg.wake) wakeOn();
+  render();
+  setInterval(tick, 20000);
+  setInterval(() => { if (curTab === 'sinais' && !busy) renderSoon(); }, 60000);
+  if (cfg.auto) for (const tf of enabledTfs()) enqueue(tf);
+  TU.trackAll(() => { if (curTab !== 'sinais') renderSoon(); });
+  lastTrack = Date.now();
+  window.__agente = { items, cfg, scanTf, enrich };
+})();
+
+</script>
+</body>
+</html>
